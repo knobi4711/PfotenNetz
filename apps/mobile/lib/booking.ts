@@ -40,6 +40,7 @@ export const bookingWorkflowStepLabels: Record<string, string> = {
 export const bookingTypeLabels: Record<BookingType, string> = {
   walk: 'Gassirunde',
   feeding: 'Fütterung',
+  play: 'Streicheln & Spielen',
   vacation: 'Urlaubsbetreuung',
   daycare: 'Tagesbetreuung',
   ride: 'Ausreiten',

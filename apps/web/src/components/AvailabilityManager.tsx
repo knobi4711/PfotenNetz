@@ -53,6 +53,7 @@ const SPECIES: Record<string, string> = {
 const BOOKING_LABELS: Record<BookingType, string> = {
   walk: 'Gassi',
   feeding: 'Füttern',
+  play: 'Streicheln & Spielen',
   vacation: 'Urlaub',
   daycare: 'Tagesbetreuung',
   ride: 'Ausreiten',

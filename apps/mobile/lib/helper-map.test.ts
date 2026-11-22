@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatAvailableDays, projectNearbyPoint } from './helper-map';
+import { formatAvailableDays, formatHelperDistance, projectNearbyPoint } from './helper-map';
 
 describe('projectNearbyPoint', () => {
   const center = { latitude: 52.52, longitude: 13.405 };
@@ -30,5 +30,17 @@ describe('formatAvailableDays', () => {
 
   it('ignores invalid indexes', () => {
     expect(formatAvailableDays([-1, 7])).toBe('Keine aktiven Zeiten');
+  });
+});
+
+describe('formatHelperDistance', () => {
+  it('formats kilometers with a German decimal separator', () => {
+    expect(formatHelperDistance(1.2)).toBe('1,2 km');
+  });
+
+  it('shows a dash when the distance is unknown', () => {
+    expect(formatHelperDistance(null)).toBe('–');
+    expect(formatHelperDistance(undefined)).toBe('–');
+    expect(formatHelperDistance(Number.NaN)).toBe('–');
   });
 });

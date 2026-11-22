@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { BookingWithRelations } from '@pfotennetz/supabase';
 import {
+  canHideMoreDashboardSections,
   dashboardSectionIds,
   defaultDashboardOrder,
   highlightHeadings,
   moveDashboardSection,
+  normalizeDashboardHidden,
   normalizeDashboardOrder,
   selectBookingPreview,
   selectHighlightedBooking,
+  toggleDashboardSectionHidden,
+  visibleDashboardSections,
+  type DashboardSectionId,
 } from './dashboard';
 
 const NOW = new Date('2026-09-22T08:00:00.000Z');
@@ -221,5 +226,51 @@ describe('dashboard section order', () => {
     expect(moveDashboardSection(order, -1, 2)).toEqual(order);
     expect(moveDashboardSection(order, 2, dashboardSectionIds.length)).toEqual(order);
     expect(order).toEqual(before);
+  });
+});
+
+describe('dashboard section visibility', () => {
+  it('hides nothing by default', () => {
+    expect(normalizeDashboardHidden(undefined)).toEqual([]);
+    expect(normalizeDashboardHidden(null)).toEqual([]);
+  });
+
+  it('keeps known hidden sections in the canonical order', () => {
+    expect(normalizeDashboardHidden(['requests', 'unknown', 'weather', 'requests', 42])).toEqual([
+      'weather',
+      'requests',
+    ]);
+  });
+
+  it('falls back to nothing hidden for malformed data', () => {
+    expect(normalizeDashboardHidden({ hidden: ['weather'] })).toEqual([]);
+    expect(normalizeDashboardHidden('weather')).toEqual([]);
+  });
+
+  it('hides and shows a section again', () => {
+    const hidden = toggleDashboardSectionHidden([], 'weather');
+    expect(hidden).toEqual(['weather']);
+    expect(toggleDashboardSectionHidden(hidden, 'weather')).toEqual([]);
+  });
+
+  it('keeps at least one section visible', () => {
+    const allButOne = dashboardSectionIds.filter((id) => id !== 'requests');
+    expect(canHideMoreDashboardSections(allButOne)).toBe(false);
+    expect(toggleDashboardSectionHidden(allButOne, 'requests')).toEqual([...allButOne]);
+    expect(canHideMoreDashboardSections([])).toBe(true);
+  });
+
+  it('does not mutate the input', () => {
+    const hidden: DashboardSectionId[] = ['weather'];
+    toggleDashboardSectionHidden(hidden, 'weather');
+    toggleDashboardSectionHidden(hidden, 'requests');
+    expect(hidden).toEqual(['weather']);
+  });
+
+  it('renders the visible sections in the user order', () => {
+    const order = [...defaultDashboardOrder].reverse();
+    const visible = visibleDashboardSections(order, ['weather', 'requests']);
+    expect(visible).toEqual(order.filter((id) => id !== 'weather' && id !== 'requests'));
+    expect(visibleDashboardSections(order, [])).toEqual(order);
   });
 });

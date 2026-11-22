@@ -178,6 +178,52 @@ export function normalizeDashboardOrder(value: unknown): DashboardSectionId[] {
   return order;
 }
 
+/**
+ * Turns whatever was stored into the list of hidden sections: unknown entries
+ * and duplicates are dropped. The result follows `dashboardSectionIds` so the
+ * stored preference stays stable regardless of the toggle order.
+ */
+export function normalizeDashboardHidden(value: unknown): DashboardSectionId[] {
+  if (!Array.isArray(value)) return [];
+  const hidden = new Set<DashboardSectionId>();
+  for (const entry of value) {
+    if (isDashboardSectionId(entry)) hidden.add(entry);
+  }
+  return dashboardSectionIds.filter((id) => hidden.has(id));
+}
+
+/**
+ * True while another section may be hidden. The last visible section always
+ * stays visible so the dashboard never ends up completely empty.
+ */
+export function canHideMoreDashboardSections(hidden: readonly DashboardSectionId[]): boolean {
+  return normalizeDashboardHidden(hidden).length < dashboardSectionIds.length - 1;
+}
+
+/**
+ * Flips the visibility of one section: hidden sections come back, visible ones
+ * are hidden unless they are the last one left. Never mutates the input.
+ */
+export function toggleDashboardSectionHidden(
+  hidden: readonly DashboardSectionId[],
+  id: DashboardSectionId
+): DashboardSectionId[] {
+  const current = normalizeDashboardHidden(hidden);
+  const withoutId = current.filter((entry) => entry !== id);
+  if (withoutId.length !== current.length) return withoutId;
+  if (!canHideMoreDashboardSections(current)) return current;
+  return normalizeDashboardHidden([...current, id]);
+}
+
+/** The order without the hidden sections, in the user's arrangement. */
+export function visibleDashboardSections(
+  order: readonly DashboardSectionId[],
+  hidden: readonly DashboardSectionId[]
+): DashboardSectionId[] {
+  const hiddenIds = new Set(hidden);
+  return order.filter((id) => !hiddenIds.has(id));
+}
+
 /** Moves one section to another position. Out-of-range moves return a copy. */
 export function moveDashboardSection(
   order: readonly DashboardSectionId[],

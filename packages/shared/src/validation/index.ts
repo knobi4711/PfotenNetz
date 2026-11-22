@@ -41,7 +41,7 @@ export const petSpeciesSchema = z.enum([
   'other',
 ]);
 
-export const bookingTypeSchema = z.enum(['walk', 'feeding', 'vacation', 'daycare', 'ride']);
+export const bookingTypeSchema = z.enum(['walk', 'feeding', 'play', 'vacation', 'daycare', 'ride']);
 export const careLocationSchema = z.enum([
   'at_owner_home',
   'at_owner_home_live_in',

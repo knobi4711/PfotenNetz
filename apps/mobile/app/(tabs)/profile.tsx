@@ -462,7 +462,7 @@ export default function ProfileScreen() {
     if (profile === null) return;
     if (!/^\d{5}$/.test(profile.postal_code ?? '') || !(profile.private_address ?? '').trim()) {
       setFormHint(
-        `Es ist noch keine Adresse vorhanden. Lege zuerst dein ${homeLabel} im Profil fest und bearbeite es danach erneut – die Adresse wird hier nicht geändert.`
+        `Es ist noch keine Adresse vorhanden. Lege zuerst das ${homeLabel} im Profil fest und bearbeite es danach erneut – die Adresse wird hier nicht geändert.`
       );
       return;
     }
@@ -470,7 +470,7 @@ export default function ProfileScreen() {
       {
         displayName: displayName.trim(),
         phone,
-        // Adresse bewusst unverändert: sie wird ausschließlich im Tier-Zuhause gesetzt.
+        // Adresse bewusst unverändert: sie wird ausschließlich im Zuhause-Abschnitt gesetzt.
         postalCode: profile.postal_code ?? '',
         privateAddress: profile.private_address ?? '',
         profileBio,

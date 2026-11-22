@@ -4,6 +4,7 @@ import { petsKeys } from './keys';
 import { fetchOwnEmergencyCardLinks, revokeEmergencyCardLink } from './emergencyLinks';
 import {
   createPet,
+  deletePet,
   fetchOwnPets,
   fetchPetsByIds,
   setPetActive,
@@ -107,6 +108,18 @@ export function useSetPetActive() {
       setPetActive(client, input.petId, input.isActive),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: petsKeys.own });
+    },
+  });
+}
+
+/** Deletes one of the caller's own pets, including photo and emergency links. */
+export function useDeletePet() {
+  const client = getSupabaseClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (petId: string) => deletePet(client, petId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: petsKeys.all });
     },
   });
 }

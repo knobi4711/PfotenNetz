@@ -7,17 +7,23 @@ describe('petHomeLabel', () => {
   });
 
   it('uses the name of a single pet', () => {
-    expect(petHomeLabel([{ name: 'Bello' }])).toBe('Bello-Zuhause');
+    expect(petHomeLabel([{ name: 'Bello' }])).toBe('Zuhause von Bello');
   });
 
   it('joins two pets', () => {
-    expect(petHomeLabel([{ name: 'Bello' }, { name: 'Luna' }])).toBe("Bello's und Luna's-Zuhause");
+    expect(petHomeLabel([{ name: 'Bello' }, { name: 'Luna' }])).toBe('Zuhause von Bello und Luna');
   });
 
-  it('falls back to the generic label from three pets on', () => {
+  it('lists up to three pets', () => {
     expect(petHomeLabel([{ name: 'Bello' }, { name: 'Luna' }, { name: 'Mimi' }])).toBe(
-      GENERIC_PET_HOME_LABEL
+      'Zuhause von Bello, Luna und Mimi'
     );
+  });
+
+  it('falls back to the generic label from four pets on', () => {
+    expect(
+      petHomeLabel([{ name: 'Bello' }, { name: 'Luna' }, { name: 'Mimi' }, { name: 'Rocky' }])
+    ).toBe(GENERIC_PET_HOME_LABEL);
   });
 
   it('ignores inactive and deceased pets', () => {
@@ -27,10 +33,21 @@ describe('petHomeLabel', () => {
         { name: 'Luna', is_active: false },
         { name: 'Mimi', is_deceased: true },
       ])
-    ).toBe('Bello-Zuhause');
+    ).toBe('Zuhause von Bello');
+  });
+
+  it('counts only active pets when deciding on the generic label', () => {
+    expect(
+      petHomeLabel([
+        { name: 'Bello' },
+        { name: 'Luna' },
+        { name: 'Mimi' },
+        { name: 'Rocky', is_active: false },
+      ])
+    ).toBe('Zuhause von Bello, Luna und Mimi');
   });
 
   it('ignores blank names and trims the rest', () => {
-    expect(petHomeLabel([{ name: '   ' }, { name: ' Luna ' }])).toBe('Luna-Zuhause');
+    expect(petHomeLabel([{ name: '   ' }, { name: ' Luna ' }])).toBe('Zuhause von Luna');
   });
 });

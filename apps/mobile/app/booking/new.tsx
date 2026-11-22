@@ -27,7 +27,7 @@ import {
   type BookingType,
   type CareLocation,
 } from '@pfotennetz/supabase';
-import { maxDistanceForBookingType } from '@pfotennetz/shared';
+import { bookingTypeHasSafetyZone, maxDistanceForBookingType } from '@pfotennetz/shared';
 import { bookingTypeLabels } from '../../lib/booking';
 import {
   parseGermanDateTime,
@@ -294,7 +294,12 @@ export default function NewBookingScreen() {
     }
     const customTrackingRadius =
       customRadius.trim() === '' ? null : parseTrackingRadiusKm(customRadius);
-    if (!isEditMode && customRadius.trim() !== '' && customTrackingRadius === null) {
+    if (
+      !isEditMode &&
+      bookingTypeHasSafetyZone(bookingType) &&
+      customRadius.trim() !== '' &&
+      customTrackingRadius === null
+    ) {
       setFormHint('Bitte gib eine Sicherheitszone zwischen 100 m und 10 km an.');
       return;
     }
@@ -387,7 +392,9 @@ export default function NewBookingScreen() {
         isUrgent,
         careNotes: careNotes.trim() || null,
         careLocation,
-        trackingRadiusM: customTrackingRadius ?? trackingRadius,
+        trackingRadiusM: bookingTypeHasSafetyZone(bookingType)
+          ? (customTrackingRadius ?? trackingRadius)
+          : undefined,
       },
       {
         onSuccess: (booking) => {
@@ -891,7 +898,7 @@ export default function NewBookingScreen() {
           </Pressable>
         </Card>
 
-        {!isEditMode ? (
+        {!isEditMode && bookingTypeHasSafetyZone(bookingType) ? (
           <Card>
             <SectionTitle>Sicherheitszone</SectionTitle>
             <Text style={[styles.helperMeta, { color: c.onSurfaceVariant }]}>

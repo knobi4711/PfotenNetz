@@ -3,16 +3,20 @@
 import {
   BOOKING_TYPES,
   contactRequestErrorMessage,
+  favoriteHelperErrorMessage,
   nearbyHelperErrorMessage,
   useCreateContactRequest,
   USER_REPORT_REASON_LABELS,
   userReportErrorMessage,
   useCreateUserReport,
+  useFavoriteHelpers,
   useHelperSearchOrigin,
   useNearbyHelpers,
   useOwnPets,
+  useToggleHelperFavorite,
   type UserReportReason,
   type BookingType,
+  type FavoriteHelper,
   type NearbyHelper,
 } from '@pfotennetz/supabase';
 import { BOOKING_TYPE_LABELS, MAX_HELPER_DISTANCE_KM, petHomeLabel } from '@pfotennetz/shared';
@@ -166,52 +170,159 @@ function OSMMap({
   return <div ref={containerRef} className="h-[520px] w-full rounded-3xl" />;
 }
 
-function HelperCard({
-  helper,
-  selected,
-  onSelect,
+function formatFavoriteDistance(distanceKm: number | null): string {
+  if (distanceKm === null || !Number.isFinite(Number(distanceKm))) return 'Entfernung unbekannt';
+  return `${Number(distanceKm).toLocaleString('de-DE')} km entfernt`;
+}
+
+function FavoriteStarButton({
+  helperName,
+  favorite,
+  pending,
+  onToggle,
 }: {
-  helper: NearbyHelper;
-  selected: boolean;
-  onSelect: () => void;
+  helperName: string;
+  favorite: boolean;
+  pending: boolean;
+  onToggle: () => void;
 }) {
   return (
     <button
       type="button"
-      aria-pressed={selected}
-      onClick={onSelect}
-      className={`w-full rounded-2xl border p-5 text-left transition ${selected ? 'border-primary bg-primary-fixed/40 shadow-[var(--shadow-level-1)]' : 'border-outline-variant/40 bg-surface-container-lowest hover:bg-surface-container-low'}`}
+      aria-pressed={favorite}
+      aria-label={
+        favorite
+          ? `${helperName} aus den Favoriten entfernen`
+          : `${helperName} zu den Favoriten hinzufügen`
+      }
+      title={
+        favorite
+          ? `${helperName} aus den Favoriten entfernen`
+          : `${helperName} zu den Favoriten hinzufügen`
+      }
+      disabled={pending}
+      onClick={onToggle}
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl transition disabled:opacity-50 ${
+        favorite
+          ? 'bg-primary-fixed text-tertiary'
+          : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container'
+      }`}
     >
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary-container text-lg font-extrabold text-on-secondary-container">
+      {favorite ? '★' : '☆'}
+    </button>
+  );
+}
+
+function FavoriteHelperCard({
+  helper,
+  pending,
+  onToggle,
+  onRequest,
+}: {
+  helper: FavoriteHelper;
+  pending: boolean;
+  onToggle: () => void;
+  onRequest: () => void;
+}) {
+  return (
+    <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary-container text-base font-extrabold text-on-secondary-container">
             {helper.display_name.trim().slice(0, 1).toUpperCase() || '🐾'}
           </span>
-          <span>
-            <span className="block font-extrabold text-on-surface">{helper.display_name}</span>
-            <span className="text-sm text-on-surface-variant">
-              {helper.trust_level === 'gold' ? 'Gold-verifiziert' : 'Verifiziert'}
+          <span className="min-w-0">
+            <span className="block truncate font-extrabold text-on-surface">
+              {helper.display_name}
+            </span>
+            <span className="block text-sm text-on-surface-variant">
+              {helper.trust_level === 'gold' ? 'Gold-verifiziert' : 'Verifiziert'} ·{' '}
+              {formatFavoriteDistance(helper.distance_km)}
             </span>
           </span>
         </div>
-        <span className="text-sm font-bold text-primary">
-          {Number(helper.distance_km).toLocaleString('de-DE')} km
-        </span>
+        <FavoriteStarButton
+          helperName={helper.display_name}
+          favorite
+          pending={pending}
+          onToggle={onToggle}
+        />
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-        <span className="rounded-lg bg-surface-container-low px-3 py-2 text-on-surface-variant">
-          ★ {Number(helper.rating) ? Number(helper.rating).toFixed(1) : 'Neu'}
-        </span>
-        <span className="rounded-lg bg-surface-container-low px-3 py-2 text-on-surface-variant">
-          {helper.total_walks} Einsätze
-        </span>
+      <button type="button" className="btn-secondary mt-3 w-full" onClick={onRequest}>
+        Betreuung anfragen
+      </button>
+    </div>
+  );
+}
+
+function HelperCard({
+  helper,
+  selected,
+  favorited,
+  favoritePending,
+  onToggleFavorite,
+  onSelect,
+}: {
+  helper: NearbyHelper;
+  selected: boolean;
+  favorited: boolean;
+  favoritePending: boolean;
+  onToggleFavorite: () => void;
+  onSelect: () => void;
+}) {
+  return (
+    <div
+      className={`relative w-full rounded-2xl border p-5 transition ${
+        selected
+          ? 'border-primary bg-primary-fixed/40 shadow-[var(--shadow-level-1)]'
+          : 'border-outline-variant/40 bg-surface-container-lowest hover:bg-surface-container-low'
+      }`}
+    >
+      <button
+        type="button"
+        aria-pressed={selected}
+        onClick={onSelect}
+        className="w-full rounded-xl pr-12 text-left"
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary-container text-lg font-extrabold text-on-secondary-container">
+              {helper.display_name.trim().slice(0, 1).toUpperCase() || '🐾'}
+            </span>
+            <span>
+              <span className="block font-extrabold text-on-surface">{helper.display_name}</span>
+              <span className="text-sm text-on-surface-variant">
+                {helper.trust_level === 'gold' ? 'Gold-verifiziert' : 'Verifiziert'}
+              </span>
+            </span>
+          </div>
+          <span className="text-sm font-bold text-primary">
+            {Number(helper.distance_km).toLocaleString('de-DE')} km
+          </span>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+          <span className="rounded-lg bg-surface-container-low px-3 py-2 text-on-surface-variant">
+            ★ {Number(helper.rating) ? Number(helper.rating).toFixed(1) : 'Neu'}
+          </span>
+          <span className="rounded-lg bg-surface-container-low px-3 py-2 text-on-surface-variant">
+            {helper.total_walks} Einsätze
+          </span>
+        </div>
+        {selected ? (
+          <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-bold text-on-primary">
+            ✓ Ausgewählt
+          </span>
+        ) : null}
+      </button>
+      <div className="absolute right-4 top-4">
+        <FavoriteStarButton
+          helperName={helper.display_name}
+          favorite={favorited}
+          pending={favoritePending}
+          onToggle={onToggleFavorite}
+        />
       </div>
-      {selected ? (
-        <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-bold text-on-primary">
-          ✓ Ausgewählt
-        </span>
-      ) : null}
-    </button>
+    </div>
   );
 }
 
@@ -247,6 +358,16 @@ export default function ExplorePage() {
         };
   const helpersQuery = useNearbyHelpers(search);
   const helpers = helpersQuery.data ?? [];
+  const favoritesQuery = useFavoriteHelpers();
+  const favorites = favoritesQuery.data ?? [];
+  const toggleFavorite = useToggleHelperFavorite();
+  const favoriteIds = new Set(favorites.map((favorite) => favorite.helper_id));
+  const isFavoritePending = (helperId: string) =>
+    favoritesQuery.isFetching ||
+    (toggleFavorite.isPending && toggleFavorite.variables?.helperId === helperId);
+  const toggleHelperFavorite = (helperId: string) => {
+    toggleFavorite.mutate({ helperId, favorite: !favoriteIds.has(helperId) });
+  };
   const selected = helpers.find((helper) => helper.helper_id === selectedId) ?? null;
 
   return (
@@ -259,15 +380,65 @@ export default function ExplorePage() {
             Helfer:innen in der Nachbarschaft
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-on-surface-variant">
-            {`Verifizierte Unterstützung rund um dein ${homeLabel} – ohne zusätzliche Standortfreigabe.`}
+            {`Verifizierte Unterstützung rund um das ${homeLabel} – ohne zusätzliche Standortfreigabe.`}
           </p>
         </div>
+        <section
+          aria-labelledby="favorites-heading"
+          className="mb-6 rounded-2xl bg-surface-container-low p-4"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="favorites-heading" className="text-xl font-extrabold">
+              Deine Favoriten
+            </h2>
+            {favorites.length > 0 ? (
+              <span className="text-sm font-bold text-secondary">
+                {favorites.length === 1 ? '1 Helfer:in' : `${favorites.length} Helfer:innen`}
+              </span>
+            ) : null}
+          </div>
+          <p className="mt-1 text-sm text-on-surface-variant">
+            Helfer:innen, mit denen du schon zusammengearbeitet hast – unabhängig vom aktuellen
+            Suchradius.
+          </p>
+          {favoritesQuery.isPending ? (
+            <p className="py-4 text-sm text-on-surface-variant">Favoriten werden geladen …</p>
+          ) : favoritesQuery.isError ? (
+            <p role="alert" className="mt-3 rounded-xl bg-error-container p-3 text-sm text-error">
+              {`Favoriten konnten nicht geladen werden: ${favoriteHelperErrorMessage(favoritesQuery.error)}`}
+            </p>
+          ) : favorites.length === 0 ? (
+            <p className="mt-3 text-sm text-on-surface-variant">
+              Tippe bei einer Helferin oder einem Helfer auf den Stern, um die Person hier zu
+              speichern und später schnell wiederzufinden.
+            </p>
+          ) : (
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
+              {favorites.map((favorite) => (
+                <FavoriteHelperCard
+                  key={favorite.helper_id}
+                  helper={favorite}
+                  pending={isFavoritePending(favorite.helper_id)}
+                  onToggle={() => {
+                    toggleHelperFavorite(favorite.helper_id);
+                  }}
+                  onRequest={() => router.push(`/booking/new?helperId=${favorite.helper_id}`)}
+                />
+              ))}
+            </div>
+          )}
+          {toggleFavorite.isError ? (
+            <p role="alert" className="mt-3 rounded-xl bg-error-container p-3 text-sm text-error">
+              {`Favorit konnte nicht gespeichert werden: ${favoriteHelperErrorMessage(toggleFavorite.error)}`}
+            </p>
+          ) : null}
+        </section>
         {center !== null ? (
           <>
             <div className="mb-6 rounded-2xl bg-surface-container-low p-4">
-              <p className="text-sm font-bold">{`Rund um dein ${homeLabel}`}</p>
+              <p className="text-sm font-bold">{`Rund um das ${homeLabel}`}</p>
               <p className="mt-2 text-sm text-on-surface-variant">
-                {`Angezeigt werden Helfer:innen, deren eigene Reisebereitschaft dein ${homeLabel} erreicht. Ein zusätzlicher km-Radius ist nicht nötig.`}
+                {`Angezeigt werden Helfer:innen, deren eigene Reisebereitschaft das ${homeLabel} erreicht. Ein zusätzlicher km-Radius ist nicht nötig.`}
               </p>
               <button
                 type="button"
@@ -358,7 +529,7 @@ export default function ExplorePage() {
             <p className="text-5xl">📍</p>
             <h2 className="mt-4 text-2xl font-extrabold">{`${homeLabel} fehlt`}</h2>
             <p className="mx-auto mt-2 max-w-md text-on-surface-variant">
-              {`Lege dein ${homeLabel} einmalig im Profil fest. Danach zeigt die Karte sofort alle Helfer:innen, deren Reisebereitschaft dich erreicht.`}
+              {`Lege das ${homeLabel} einmalig im Profil fest. Danach zeigt die Karte sofort alle Helfer:innen, deren Reisebereitschaft dich erreicht.`}
             </p>
             <button
               type="button"
@@ -401,14 +572,14 @@ export default function ExplorePage() {
               ) : (
                 <>
                   <div className="flex items-center justify-between">
-                    <h2 className="text-2xl font-extrabold">{`Rund um dein ${homeLabel}`}</h2>
+                    <h2 className="text-2xl font-extrabold">{`Rund um das ${homeLabel}`}</h2>
                     <span className="text-sm font-bold text-secondary">
                       {helpers.length} Treffer
                     </span>
                   </div>
                   {helpers.length === 0 ? (
                     <div className="card p-6 text-sm text-on-surface-variant">
-                      {`Aktuell erreicht keine verifizierte Helferin und kein verifizierter Helfer dein ${homeLabel}. Sobald jemand die eigene Reisebereitschaft erweitert, erscheint die Person hier automatisch.`}
+                      {`Aktuell erreicht keine verifizierte Helferin und kein verifizierter Helfer das ${homeLabel}. Sobald jemand die eigene Reisebereitschaft erweitert, erscheint die Person hier automatisch.`}
                     </div>
                   ) : (
                     helpers.map((helper) => (
@@ -416,6 +587,11 @@ export default function ExplorePage() {
                         key={helper.helper_id}
                         helper={helper}
                         selected={helper.helper_id === selectedId}
+                        favorited={favoriteIds.has(helper.helper_id)}
+                        favoritePending={isFavoritePending(helper.helper_id)}
+                        onToggleFavorite={() => {
+                          toggleHelperFavorite(helper.helper_id);
+                        }}
                         onSelect={() => {
                           setSelectedId(helper.helper_id);
                           setContactSent(false);
@@ -433,7 +609,17 @@ export default function ExplorePage() {
                   <p className="text-sm font-bold uppercase tracking-wider text-on-primary-fixed-variant">
                     Ausgewählt
                   </p>
-                  <h3 className="mt-1 text-xl font-extrabold">{selected.display_name}</h3>
+                  <div className="mt-1 flex items-start justify-between gap-3">
+                    <h3 className="text-xl font-extrabold">{selected.display_name}</h3>
+                    <FavoriteStarButton
+                      helperName={selected.display_name}
+                      favorite={favoriteIds.has(selected.helper_id)}
+                      pending={isFavoritePending(selected.helper_id)}
+                      onToggle={() => {
+                        toggleHelperFavorite(selected.helper_id);
+                      }}
+                    />
+                  </div>
                   <p className="mt-2 text-sm text-on-surface-variant">
                     Lerne die Person unverbindlich kennen. Telefonnummern und Adressen bleiben
                     geschützt.

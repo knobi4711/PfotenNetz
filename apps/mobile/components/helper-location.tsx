@@ -49,7 +49,7 @@ function readNotificationPrefs(profile: Profile): NotificationPreferences {
 }
 
 /**
- * Tier-Zuhause: die einzige Stelle, an der GPS-Position und Profiladresse
+ * Zuhause-Karte: die einzige Stelle, an der GPS-Position und Profiladresse
  * gesetzt werden. Hyperlokale Koordinaten bleiben privat, die Adresse wird nur
  * bei bestätigter Betreuung geteilt.
  */
@@ -283,7 +283,7 @@ export function PetHomeCard({ profile }: { profile: Profile }) {
 
       <View style={styles.searchRow}>
         <TextInput
-          accessibilityLabel={`Ort oder PLZ für dein ${homeLabel}`}
+          accessibilityLabel={`Ort oder PLZ für das ${homeLabel}`}
           editable={!pending || !searchPending}
           onChangeText={setSearchQuery}
           placeholder="Ort manuell: z. B. Leipzig oder 04109"

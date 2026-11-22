@@ -252,6 +252,33 @@ export async function setPetActive(
   return data;
 }
 
+/**
+ * Deletes one of the caller's own pets including its photo. Pets that are
+ * referenced by bookings cannot be deleted (FK restrict); owners should pause
+ * or mark them as deceased instead.
+ */
+export async function deletePet(client: SupabaseClient<Database>, petId: string): Promise<void> {
+  const userId = await requireUserId(client);
+
+  // Remove the photo first: the storage policy authorizes via the pet row.
+  try {
+    await client.storage.from('pet-photos').remove([`${userId}/${petId}/avatar.jpg`]);
+  } catch {
+    // Photo cleanup is best effort; the pet profile must still be deletable.
+  }
+
+  const { error } = await client.from('pets').delete().eq('id', petId).eq('owner_id', userId);
+
+  if (error) {
+    if (error.code === '23503') {
+      throw new Error(
+        'Dieses Tier ist mit bestehenden Buchungen verknüpft und kann nicht gelöscht werden. Pausiere es stattdessen oder markiere es als verstorben.'
+      );
+    }
+    throw error;
+  }
+}
+
 /** Marks one of the caller's own pets as deceased or living. */
 export async function setPetDeceased(
   client: SupabaseClient<Database>,

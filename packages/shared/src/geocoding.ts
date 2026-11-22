@@ -3,7 +3,7 @@ export interface GeocodingAddress {
   postalCode: string | null;
   city: string | null;
   /**
-   * Ortsname des Tier-Zuhauses: in Großstädten der Stadtteil, in Kleinstädten
+   * Ortsname des Zuhauses: in Großstädten der Stadtteil, in Kleinstädten
    * der Stadtname und auf dem Land der Gemeindename.
    */
   place: string | null;
@@ -58,7 +58,7 @@ function trimmed(value: string | undefined): string | null {
 }
 
 /**
- * Wählt den Ortsnamen fürs Tier-Zuhause nach der Siedlungsgröße:
+ * Wählt den Ortsnamen fürs Zuhause nach der Siedlungsgröße:
  * - Land (`village`/`hamlet`): Gemeindename, sonst Ortschaft
  * - Kleinstadt (`town`): Stadtname
  * - Großstadt (`city` mit Stadtteil): Stadtteil

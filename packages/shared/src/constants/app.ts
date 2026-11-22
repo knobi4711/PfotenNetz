@@ -24,10 +24,11 @@ export const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 export const TRUST_LEVELS = ['basic', 'bronze', 'silver', 'gold'] as const;
 export const USER_ROLES = ['user', 'helper', 'admin'] as const;
 
-export const BOOKING_TYPES = ['walk', 'feeding', 'vacation', 'daycare', 'ride'] as const;
+export const BOOKING_TYPES = ['walk', 'feeding', 'play', 'vacation', 'daycare', 'ride'] as const;
 export const BOOKING_TYPE_LABELS: Record<(typeof BOOKING_TYPES)[number], string> = {
   walk: 'Gassirunde',
   feeding: 'Fütterung',
+  play: 'Streicheln & Spielen',
   vacation: 'Urlaubsbetreuung',
   daycare: 'Tagesbetreuung',
   ride: 'Ausreiten',
@@ -35,6 +36,17 @@ export const BOOKING_TYPE_LABELS: Record<(typeof BOOKING_TYPES)[number], string>
 
 export function bookingTypeLabel(type: (typeof BOOKING_TYPES)[number]): string {
   return BOOKING_TYPE_LABELS[type];
+}
+
+/**
+ * Die Sicherheitszone (Geofence beim Live-Tracking) gibt es nur bei Gassirunden
+ * für Hunde und beim Ausreiten mit Pferden – nur dort entsteht eine Route, die
+ * einen Radius verlassen kann.
+ */
+export const SAFETY_ZONE_BOOKING_TYPES = ['walk', 'ride'] as const;
+
+export function bookingTypeHasSafetyZone(type: (typeof BOOKING_TYPES)[number]): boolean {
+  return (SAFETY_ZONE_BOOKING_TYPES as readonly string[]).includes(type);
 }
 
 export const BOOKING_STATUSES = [

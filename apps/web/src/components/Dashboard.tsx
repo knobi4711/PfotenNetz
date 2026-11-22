@@ -555,7 +555,7 @@ export function Dashboard() {
                         ? 'Wird geladen …'
                         : nearbyHelpers.data === null
                           ? 'Standort im Profil festlegen'
-                          : `Verifiziert rund um dein ${homeLabel}.`}
+                          : `Verifiziert rund um das ${homeLabel}.`}
                   </p>
                   <span className="mt-2 inline-block text-xs font-bold text-primary">
                     Zur Nachbarschaftskarte

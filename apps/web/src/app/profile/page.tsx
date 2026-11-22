@@ -101,13 +101,13 @@ export default function ProfilePage() {
     setProfileSaved(false);
     if (!/^\d{5}$/.test(value?.postal_code ?? '')) {
       setProfileFormError(
-        `Für dein Profil fehlt noch eine vollständige Adresse. Bitte lege dein ${homeLabel} rechts per GPS oder Ortssuche fest.`
+        `Für dein Profil fehlt noch eine vollständige Adresse. Bitte lege das ${homeLabel} rechts per GPS oder Ortssuche fest.`
       );
       return;
     }
     if (!(value?.private_address ?? '').trim()) {
       setProfileFormError(
-        `Für dein Profil fehlt noch eine vollständige Adresse. Bitte lege dein ${homeLabel} rechts per GPS oder Ortssuche fest.`
+        `Für dein Profil fehlt noch eine vollständige Adresse. Bitte lege das ${homeLabel} rechts per GPS oder Ortssuche fest.`
       );
       return;
     }
@@ -115,7 +115,7 @@ export default function ProfilePage() {
     setProfileSavePending(true);
     try {
       // Die Adresse wird bewusst unverändert übernommen – sie wird ausschließlich
-      // im Tier-Zuhause (GPS/Ortssuche) gesetzt, damit es nur eine Quelle gibt.
+      // im Zuhause-Abschnitt (GPS/Ortssuche) gesetzt, damit es nur eine Quelle gibt.
       await updateProfile.mutateAsync({
         displayName,
         phone,
@@ -507,7 +507,7 @@ export default function ProfilePage() {
                     </p>
                     <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                       <input
-                        aria-label={`Ort oder PLZ für dein ${homeLabel}`}
+                        aria-label={`Ort oder PLZ für das ${homeLabel}`}
                         className="min-w-0 flex-1 rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm"
                         placeholder="z. B. Leipzig oder 04109"
                         value={locationQuery}

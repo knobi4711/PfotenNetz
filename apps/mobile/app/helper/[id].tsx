@@ -4,11 +4,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   contactRequestErrorMessage,
+  favoriteHelperErrorMessage,
   USER_REPORT_REASON_LABELS,
   userReportErrorMessage,
   useCreateContactRequest,
   useCreateUserReport,
+  useFavoriteHelpers,
   useHelperDetail,
+  useToggleHelperFavorite,
   type UserReportReason,
 } from '@pfotennetz/supabase';
 import { bookingTypeLabels } from '../../lib/booking';
@@ -42,6 +45,11 @@ export default function HelperDetailScreen() {
   const helperId = Array.isArray(rawId) ? (rawId[0] ?? null) : (rawId ?? null);
   const detailQuery = useHelperDetail(helperId);
   const detail = detailQuery.data ?? null;
+  const favoritesQuery = useFavoriteHelpers();
+  const toggleFavorite = useToggleHelperFavorite();
+  const favorited = (favoritesQuery.data ?? []).some(
+    (favorite) => favorite.helper_id === detail?.helper_id
+  );
   const createContact = useCreateContactRequest();
   const createReport = useCreateUserReport();
   const [contactMessage, setContactMessage] = useState(
@@ -109,6 +117,26 @@ export default function HelperDetailScreen() {
                 value={formatAvailableDays(detail.available_days)}
               />
             </Card>
+
+            <ActionButton
+              title={favorited ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
+              variant="secondary"
+              pending={toggleFavorite.isPending || favoritesQuery.isFetching}
+              onPress={() => {
+                if (helperId) {
+                  toggleFavorite.mutate({ helperId, favorite: !favorited });
+                }
+              }}
+            />
+            {toggleFavorite.isError ? (
+              <ErrorBox
+                message={`Favorit konnte nicht gespeichert werden: ${favoriteHelperErrorMessage(toggleFavorite.error)}`}
+              />
+            ) : null}
+            <Text style={[styles.privacy, { color: c.onSurfaceVariant }]}>
+              Favoriten erscheinen oben in der Helfersuche – auch dann, wenn die Person gerade
+              außerhalb deines Suchradius liegt.
+            </Text>
 
             <Card>
               <SectionTitle>Unverbindlich kennenlernen</SectionTitle>

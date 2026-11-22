@@ -192,4 +192,124 @@ describe('availability coverage', () => {
       })
     ).toBe(false);
   });
+
+  it('covers a multi-day weekend stay across both daily windows', () => {
+    // 2026-11-20 is a Friday, 2026-11-21 a Saturday.
+    const weekendSlots = [
+      {
+        day_of_week: 5,
+        start_time: '10:00:00',
+        end_time: '18:00:00',
+        booking_types: ['vacation'],
+        is_active: true,
+      },
+      {
+        day_of_week: 6,
+        start_time: '10:00:00',
+        end_time: '18:00:00',
+        booking_types: ['vacation'],
+        is_active: true,
+      },
+    ];
+    expect(
+      isBookingCoveredByAvailabilities(weekendSlots, {
+        startAt: '2026-11-20T10:00:00+01:00',
+        endAt: '2026-11-21T18:00:00+01:00',
+        type: 'vacation',
+      })
+    ).toBe(true);
+  });
+
+  it('rejects multi-day stays when a day or the end time is not covered', () => {
+    const fridayOnly = [
+      {
+        day_of_week: 5,
+        start_time: '10:00:00',
+        end_time: '18:00:00',
+        booking_types: ['vacation'],
+        is_active: true,
+      },
+    ];
+    // Saturday has no slot at all.
+    expect(
+      isBookingCoveredByAvailabilities(fridayOnly, {
+        startAt: '2026-11-20T10:00:00+01:00',
+        endAt: '2026-11-21T18:00:00+01:00',
+        type: 'vacation',
+      })
+    ).toBe(false);
+
+    const weekendSlots = [
+      ...fridayOnly,
+      {
+        day_of_week: 6,
+        start_time: '10:00:00',
+        end_time: '18:00:00',
+        booking_types: ['vacation'],
+        is_active: true,
+      },
+    ];
+    // Saturday ends after the Saturday window.
+    expect(
+      isBookingCoveredByAvailabilities(weekendSlots, {
+        startAt: '2026-11-20T10:00:00+01:00',
+        endAt: '2026-11-21T19:00:00+01:00',
+        type: 'vacation',
+      })
+    ).toBe(false);
+    // Friday starts before the Friday window.
+    expect(
+      isBookingCoveredByAvailabilities(weekendSlots, {
+        startAt: '2026-11-20T09:00:00+01:00',
+        endAt: '2026-11-21T18:00:00+01:00',
+        type: 'vacation',
+      })
+    ).toBe(false);
+    // Saturday is present but for another booking type.
+    expect(
+      isBookingCoveredByAvailabilities(
+        [
+          weekendSlots[0]!,
+          {
+            day_of_week: 6,
+            start_time: '10:00:00',
+            end_time: '18:00:00',
+            booking_types: ['walk'],
+            is_active: true,
+          },
+        ],
+        {
+          startAt: '2026-11-20T10:00:00+01:00',
+          endAt: '2026-11-21T18:00:00+01:00',
+          type: 'vacation',
+        }
+      )
+    ).toBe(false);
+  });
+
+  it('treats midnight as the end of the previous day', () => {
+    const slotsUntilMidnight = [
+      {
+        day_of_week: 5,
+        start_time: '10:00:00',
+        end_time: '24:00:00',
+        booking_types: ['vacation'],
+        is_active: true,
+      },
+    ];
+    expect(
+      isBookingCoveredByAvailabilities(slotsUntilMidnight, {
+        startAt: '2026-11-20T10:00:00+01:00',
+        endAt: '2026-11-21T00:00:00+01:00',
+        type: 'vacation',
+      })
+    ).toBe(true);
+    expect(
+      isBookingCoveredByAvailabilities(slots, {
+        startAt: '2026-09-28T10:00:00+02:00',
+        endAt: '2026-09-29T00:00:00+02:00',
+        type: 'walk',
+      })
+    ).toBe(false);
+  });
 });

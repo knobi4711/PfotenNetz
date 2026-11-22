@@ -20,7 +20,7 @@ import {
   useStartBooking,
   type BookingRatingInput,
 } from '@pfotennetz/supabase';
-import { bookingTypeLabel } from '@pfotennetz/shared';
+import { bookingTypeHasSafetyZone, bookingTypeLabel } from '@pfotennetz/shared';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { WebHeader } from '../../../components/WebHeader';
@@ -294,10 +294,12 @@ export default function BookingDetailPage() {
                     value={value.meeting_address ?? 'Wird nach deiner Bestätigung geteilt'}
                   />
                   <Row label="Dringend" value={value.is_urgent ? 'Ja' : 'Nein'} />
-                  <Row
-                    label="Sicherheitszone"
-                    value={`${formatTrackingRadius(value.tracking_radius_m)} um den Tracking-Startpunkt`}
-                  />
+                  {bookingTypeHasSafetyZone(value.type) ? (
+                    <Row
+                      label="Sicherheitszone"
+                      value={`${formatTrackingRadius(value.tracking_radius_m)} um den Tracking-Startpunkt`}
+                    />
+                  ) : null}
                   <Row label="Bedürfnisse und Hinweise" value={value.care_notes ?? 'Keine'} />
                   <Row label="Suchende:r" value={value.seekerProfile?.display_name ?? '–'} />
                   <Row

@@ -5,6 +5,7 @@ import {
   useOwnPets,
   useCreatePet,
   useUpdatePet,
+  useDeletePet,
   useUploadPetPhoto,
   useSetPetActive,
   useSetPetDeceased,
@@ -28,6 +29,7 @@ function stringList(value: unknown): string[] {
 function PetEditor({ pet, onClose }: { pet: Pet | null; onClose: () => void }) {
   const create = useCreatePet();
   const update = useUpdatePet();
+  const remove = useDeletePet();
   const [name, setName] = useState(pet?.name ?? '');
   const [species, setSpecies] = useState<PetSpecies>((pet?.species as PetSpecies) ?? 'dog');
   const [breed, setBreed] = useState(pet?.breed ?? '');
@@ -67,6 +69,17 @@ function PetEditor({ pet, onClose }: { pet: Pet | null; onClose: () => void }) {
     };
     if (pet === null) create.mutate(input, { onSuccess: onClose });
     else update.mutate({ ...input, petId: pet.id }, { onSuccess: onClose });
+  };
+
+  const confirmDelete = () => {
+    if (pet === null) return;
+    if (
+      !window.confirm(
+        `${pet.name} löschen? Das Tierprofil wird dauerhaft entfernt – einschließlich Foto und Notfallkarte. Diese Aktion lässt sich nicht rückgängig machen.`
+      )
+    )
+      return;
+    remove.mutate(pet.id, { onSuccess: onClose });
   };
 
   return (
@@ -197,7 +210,12 @@ function PetEditor({ pet, onClose }: { pet: Pet | null; onClose: () => void }) {
           Speichern fehlgeschlagen: {mutation.error.message}
         </p>
       ) : null}
-      <div className="mt-5 flex gap-3">
+      {remove.isError ? (
+        <p role="alert" className="mt-4 text-sm text-error">
+          Löschen fehlgeschlagen: {remove.error.message}
+        </p>
+      ) : null}
+      <div className="mt-5 flex flex-wrap gap-3">
         <button type="button" className="btn-primary" disabled={mutation.isPending} onClick={save}>
           {mutation.isPending ? 'Wird gespeichert …' : 'Speichern'}
         </button>
@@ -209,6 +227,16 @@ function PetEditor({ pet, onClose }: { pet: Pet | null; onClose: () => void }) {
         >
           Abbrechen
         </button>
+        {pet !== null ? (
+          <button
+            type="button"
+            className="btn-secondary ml-auto border-error text-error hover:bg-error hover:text-on-error"
+            disabled={remove.isPending}
+            onClick={confirmDelete}
+          >
+            {remove.isPending ? 'Wird gelöscht …' : 'Tier löschen'}
+          </button>
+        ) : null}
       </div>
     </section>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -9,6 +9,7 @@ import {
   PET_SPECIES_LABELS,
   PET_SPECIES_OPTIONS,
   useCreatePet,
+  useDeletePet,
   useOwnPets,
   useSetPetDeceased,
   useSetPetActive,
@@ -106,6 +107,7 @@ export default function PetsScreen() {
   const petsQuery = useOwnPets();
   const createPet = useCreatePet();
   const updatePet = useUpdatePet();
+  const deletePet = useDeletePet();
   const uploadPhoto = useUploadPetPhoto();
   const setActive = useSetPetActive();
   const setDeceased = useSetPetDeceased();
@@ -130,7 +132,7 @@ export default function PetsScreen() {
   const [formHint, setFormHint] = useState<string | null>(null);
 
   const pets = petsQuery.data ?? [];
-  const pending = createPet.isPending || updatePet.isPending;
+  const pending = createPet.isPending || updatePet.isPending || deletePet.isPending;
 
   const selectPetPhoto = async () => {
     if (editingPet === null) return;
@@ -257,6 +259,25 @@ export default function PetsScreen() {
     } else {
       updatePet.mutate({ ...input, petId: editingPet.id }, { onSuccess: closeForm });
     }
+  };
+
+  const confirmDelete = () => {
+    if (editingPet === null) return;
+    const pet = editingPet;
+    Alert.alert(
+      `${pet.name} löschen?`,
+      'Das Tierprofil wird dauerhaft entfernt – einschließlich Foto und Notfallkarte. Diese Aktion lässt sich nicht rückgängig machen.',
+      [
+        { text: 'Abbrechen', style: 'cancel' },
+        {
+          text: 'Löschen',
+          style: 'destructive',
+          onPress: () => {
+            deletePet.mutate(pet.id, { onSuccess: closeForm });
+          },
+        },
+      ]
+    );
   };
 
   return (
@@ -702,6 +723,20 @@ export default function PetsScreen() {
                     closeForm();
                   }}
                 />
+                {editingPet !== null ? (
+                  <>
+                    <ActionButton
+                      title="Tier löschen"
+                      variant="danger"
+                      pending={deletePet.isPending}
+                      disabled={pending}
+                      onPress={confirmDelete}
+                    />
+                    {deletePet.isError ? (
+                      <ErrorBox message={`Löschen fehlgeschlagen: ${deletePet.error.message}`} />
+                    ) : null}
+                  </>
+                ) : null}
               </Card>
             ) : (
               <ActionButton

@@ -772,6 +772,53 @@ export type Database = {
           },
         ];
       };
+      helper_favorites: {
+        Row: {
+          created_at: string;
+          helper_id: string;
+          seeker_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          helper_id: string;
+          seeker_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          helper_id?: string;
+          seeker_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'helper_favorites_helper_id_fkey';
+            columns: ['helper_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'helper_favorites_helper_id_fkey';
+            columns: ['helper_id'];
+            isOneToOne: false;
+            referencedRelation: 'public_profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'helper_favorites_seeker_id_fkey';
+            columns: ['seeker_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'helper_favorites_seeker_id_fkey';
+            columns: ['seeker_id'];
+            isOneToOne: false;
+            referencedRelation: 'public_profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       helper_availabilities: {
         Row: {
           booking_types: string[];
@@ -2659,6 +2706,22 @@ export type Database = {
         Returns: boolean;
       };
       is_verified_helper: { Args: never; Returns: boolean };
+      list_favorite_helpers: {
+        Args: never;
+        Returns: {
+          available_days: number[];
+          avatar_url: string;
+          display_name: string;
+          distance_km: number;
+          favorited_at: string;
+          helper_id: string;
+          latitude: number;
+          longitude: number;
+          rating: number;
+          total_walks: number;
+          trust_level: string;
+        }[];
+      };
       longtransactionsenabled: { Args: never; Returns: boolean };
       nearby_helper_count: { Args: never; Returns: number };
       populate_geometry_columns:
@@ -3737,7 +3800,7 @@ export type Database = {
         | 'cancelled'
         | 'disputed'
         | 'awaiting_seeker';
-      booking_type: 'walk' | 'feeding' | 'vacation' | 'daycare' | 'ride';
+      booking_type: 'walk' | 'feeding' | 'play' | 'vacation' | 'daycare' | 'ride';
       currency: 'EUR' | 'KIEZ_HOURS' | 'PER_VISIT';
       event_type: 'group_walk' | 'playdate' | 'meetup' | 'swap_meet' | 'training' | 'other';
       hazard_severity: 'low' | 'medium' | 'high' | 'critical';
@@ -3910,7 +3973,7 @@ export const Constants = {
         'disputed',
         'awaiting_seeker',
       ],
-      booking_type: ['walk', 'feeding', 'vacation', 'daycare', 'ride'],
+      booking_type: ['walk', 'feeding', 'play', 'vacation', 'daycare', 'ride'],
       currency: ['EUR', 'KIEZ_HOURS', 'PER_VISIT'],
       event_type: ['group_walk', 'playdate', 'meetup', 'swap_meet', 'training', 'other'],
       hazard_severity: ['low', 'medium', 'high', 'critical'],

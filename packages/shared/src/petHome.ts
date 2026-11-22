@@ -1,9 +1,9 @@
 /**
  * Human label for the place where the caller's pets live.
  *
- * One pet: `Bello-Zuhause`, two pets: `Bello's und Luna's-Zuhause`.
- * Without pets or with three and more pets the generic `Tier-Zuhause` is used,
- * because a list of names would not fit into headings, buttons and map popups.
+ * Up to three active pets: `Zuhause von Bello, Luna und Mimi`.
+ * Without pets or with four and more pets the generic `Zuhause meiner Tiere` is
+ * used, because a list of names would not fit into headings, buttons and map popups.
  */
 export interface PetHomePet {
   name: string;
@@ -13,7 +13,15 @@ export interface PetHomePet {
   is_deceased?: boolean | null;
 }
 
-export const GENERIC_PET_HOME_LABEL = 'Tier-Zuhause';
+export const GENERIC_PET_HOME_LABEL = 'Zuhause meiner Tiere';
+
+function joinPetNames(names: readonly string[]): string {
+  return names.reduce((sentence, name, index) => {
+    if (index === 0) return name;
+    if (index === names.length - 1) return `${sentence} und ${name}`;
+    return `${sentence}, ${name}`;
+  }, '');
+}
 
 export function petHomeLabel(pets: readonly PetHomePet[]): string {
   const names = pets
@@ -21,7 +29,6 @@ export function petHomeLabel(pets: readonly PetHomePet[]): string {
     .map((pet) => pet.name.trim())
     .filter((name) => name.length > 0);
 
-  if (names.length === 1) return `${names[0]}-Zuhause`;
-  if (names.length === 2) return `${names[0]}'s und ${names[1]}'s-Zuhause`;
+  if (names.length >= 1 && names.length <= 3) return `Zuhause von ${joinPetNames(names)}`;
   return GENERIC_PET_HOME_LABEL;
 }

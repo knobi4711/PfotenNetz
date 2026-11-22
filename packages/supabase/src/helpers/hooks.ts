@@ -1,10 +1,14 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { getSupabaseClient } from '../client/createClient';
 import { helperKeys } from './keys';
 import {
+  addFavoriteHelper,
+  fetchFavoriteHelpers,
   fetchHelperDetail,
   fetchHelperSearchOrigin,
   fetchNearbyHelpers,
+  removeFavoriteHelper,
+  type FavoriteHelper,
   type HelperDetail,
   type HelperSearchOrigin,
   type NearbyHelper,
@@ -45,5 +49,35 @@ export function useHelperDetail(helperId: string | null): UseQueryResult<HelperD
       return fetchHelperDetail(client, helperId);
     },
     enabled: helperId !== null,
+  });
+}
+
+/** The caller's saved helper favorites, newest first. */
+export function useFavoriteHelpers(): UseQueryResult<FavoriteHelper[], Error> {
+  const client = getSupabaseClient();
+  return useQuery({
+    queryKey: helperKeys.favorites,
+    queryFn: () => fetchFavoriteHelpers(client),
+  });
+}
+
+export interface ToggleHelperFavoriteInput {
+  helperId: string;
+  favorite: boolean;
+}
+
+/**
+ * Adds or removes one helper. The star derives its state from the favorites
+ * query, so invalidating that query is the single source of truth.
+ */
+export function useToggleHelperFavorite() {
+  const client = getSupabaseClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ helperId, favorite }: ToggleHelperFavoriteInput) =>
+      favorite ? addFavoriteHelper(client, helperId) : removeFavoriteHelper(client, helperId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: helperKeys.favorites });
+    },
   });
 }

@@ -16,7 +16,11 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { dashboardSectionLabels, type DashboardSectionId } from '../lib/dashboard';
+import {
+  canHideMoreDashboardSections,
+  dashboardSectionLabels,
+  type DashboardSectionId,
+} from '../lib/dashboard';
 import { appFonts, usePalette } from './ui';
 
 /** Fixed row geometry keeps the drag math (slot offsets) exact. */
@@ -42,12 +46,18 @@ type GestureScrollRef = RefObject<ComponentType | null>;
 
 export function DashboardSectionSorter({
   order,
+  hidden,
   onReorder,
+  onToggleHidden,
   scrollRef,
 }: {
   order: DashboardSectionId[];
+  /** Sections currently hidden from the dashboard. */
+  hidden: DashboardSectionId[];
   /** Called once a drag finished with the section's old and new index. */
   onReorder: (from: number, to: number) => void;
+  /** Called when a row is switched on or off. */
+  onToggleHidden: (id: DashboardSectionId) => void;
   /** Outer scroll view that must not scroll while a row is dragged. */
   scrollRef?: RefObject<unknown> | undefined;
 }) {
@@ -57,6 +67,8 @@ export function DashboardSectionSorter({
   // Guards the settle animation of an older drag against a newer one.
   const dragId = useSharedValue(0);
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
+  // The dashboard must keep at least one section.
+  const canHide = canHideMoreDashboardSections(hidden);
 
   const startDrag = useCallback((index: number) => {
     setDraggingIndex(index);
@@ -97,9 +109,12 @@ export function DashboardSectionSorter({
           dragOffset={dragOffset}
           dragId={dragId}
           isActive={draggingIndex === index}
+          isHidden={hidden.includes(id)}
+          canHide={canHide}
           onDragStart={startDrag}
           onDrop={commitDrop}
           onDropCancelled={cancelDrag}
+          onToggleHidden={onToggleHidden}
           onReorder={onReorder}
           scrollRef={scrollRef}
         />
@@ -117,10 +132,13 @@ function SortableRow({
   dragOffset,
   dragId,
   isActive,
+  isHidden,
+  canHide,
   onDragStart,
   onDrop,
   onDropCancelled,
   onReorder,
+  onToggleHidden,
   scrollRef,
 }: {
   sectionId: DashboardSectionId;
@@ -131,14 +149,19 @@ function SortableRow({
   dragOffset: SharedValue<number>;
   dragId: SharedValue<number>;
   isActive: boolean;
+  isHidden: boolean;
+  /** False while hiding this row would hide the last visible section. */
+  canHide: boolean;
   onDragStart: (index: number) => void;
   onDrop: (from: number, to: number) => void;
   onDropCancelled: () => void;
   onReorder: (from: number, to: number) => void;
+  onToggleHidden: (id: DashboardSectionId) => void;
   scrollRef?: RefObject<unknown> | undefined;
 }) {
   const c = usePalette();
   const label = dashboardSectionLabels[sectionId];
+  const toggleDisabled = !isHidden && !canHide;
 
   const gesture = useMemo(() => {
     const pan = Gesture.Pan()
@@ -240,17 +263,52 @@ function SortableRow({
       style={[
         styles.row,
         {
-          backgroundColor: isActive ? c.surfaceContainerHigh : c.surfaceContainerLowest,
+          backgroundColor: isActive
+            ? c.surfaceContainerHigh
+            : isHidden
+              ? c.surfaceContainerLow
+              : c.surfaceContainerLowest,
           borderColor: isActive ? c.primary : c.outlineVariant,
           shadowColor: c.surfaceTint,
         },
         animatedStyle,
       ]}
     >
-      <MaterialCommunityIcons name={sectionIcons[sectionId]} size={20} color={c.primary} />
-      <Text numberOfLines={1} style={[styles.label, { color: c.onSurface }]}>
-        {label}
-      </Text>
+      {/*
+        The whole label area is the visibility switch: a compact eye button
+        would not fit next to the reorder controls, and screen readers get a
+        proper on/off state this way.
+      */}
+      <Pressable
+        accessibilityRole="switch"
+        accessibilityLabel={label}
+        accessibilityHint={
+          isHidden
+            ? 'Blendet den Bereich wieder auf dem Dashboard ein'
+            : 'Blendet den Bereich auf dem Dashboard aus'
+        }
+        accessibilityState={{ checked: !isHidden, disabled: toggleDisabled }}
+        disabled={toggleDisabled}
+        onPress={() => onToggleHidden(sectionId)}
+        style={styles.visibility}
+      >
+        <MaterialCommunityIcons
+          name={sectionIcons[sectionId]}
+          size={18}
+          color={isHidden ? c.outline : c.primary}
+        />
+        <Text
+          numberOfLines={2}
+          style={[styles.label, { color: isHidden ? c.onSurfaceVariant : c.onSurface }]}
+        >
+          {label}
+        </Text>
+        <MaterialCommunityIcons
+          name={isHidden ? 'eye-off-outline' : 'eye-outline'}
+          size={18}
+          color={isHidden ? c.outline : c.onSurfaceVariant}
+        />
+      </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label} nach oben verschieben`}
@@ -306,16 +364,17 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
     height: ROW_HEIGHT,
     marginBottom: ROW_GAP,
     borderRadius: 14,
     borderWidth: 1,
-    paddingLeft: 14,
-    paddingRight: 6,
+    paddingLeft: 10,
+    paddingRight: 4,
     shadowOffset: { width: 0, height: 6 },
     shadowRadius: 10,
   },
+  visibility: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   label: { flex: 1, fontFamily: appFonts.semibold, fontSize: 13, lineHeight: 18 },
   iconButton: { width: 32, height: 44, alignItems: 'center', justifyContent: 'center' },
   handle: {

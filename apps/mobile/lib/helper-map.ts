@@ -19,6 +19,17 @@ export function formatAvailableDays(days: number[]): string {
   return labels.length > 0 ? labels.join(', ') : 'Keine aktiven Zeiten';
 }
 
+/**
+ * Formats a helper distance for cards. Saved favorites can have no distance
+ * when the caller has not stored a home location yet.
+ */
+export function formatHelperDistance(distanceKm: number | null | undefined): string {
+  if (distanceKm === null || distanceKm === undefined || !Number.isFinite(Number(distanceKm))) {
+    return '–';
+  }
+  return `${Number(distanceKm).toLocaleString('de-DE')} km`;
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }

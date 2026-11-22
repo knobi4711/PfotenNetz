@@ -6,10 +6,14 @@ import { bookingTypeLabels } from '../../lib/booking';
 import { LeafletMapView, leafletPage, toScriptJson } from '../../components/leaflet-map';
 import {
   BOOKING_TYPES,
+  favoriteHelperErrorMessage,
   nearbyHelperErrorMessage,
+  useFavoriteHelpers,
   useHelperSearchOrigin,
   useNearbyHelpers,
   useOwnPets,
+  useToggleHelperFavorite,
+  type HelperSummary,
   type NearbyHelper,
   type BookingType,
 } from '@pfotennetz/supabase';
@@ -28,7 +32,13 @@ import {
   appFonts,
   usePalette,
 } from '../../components/ui';
-import { formatAvailableDays, projectNearbyPoint, type MapCoordinate } from '../../lib/helper-map';
+import { FavoriteStarButton } from '../../components/helper-favorite';
+import {
+  formatAvailableDays,
+  formatHelperDistance,
+  projectNearbyPoint,
+  type MapCoordinate,
+} from '../../lib/helper-map';
 
 const SPECIES = [
   ['dog', 'Hund'],
@@ -179,52 +189,73 @@ function NeighborhoodMap({
 function HelperCard({
   helper,
   selected,
+  showActions,
+  favorited,
+  favoritePending,
+  onToggleFavorite,
   onSelect,
   onOpenDetail,
   onRequest,
 }: {
-  helper: NearbyHelper;
+  helper: HelperSummary;
   selected: boolean;
+  showActions?: boolean;
+  favorited: boolean;
+  favoritePending: boolean;
+  onToggleFavorite: () => void;
   onSelect: () => void;
   onOpenDetail: () => void;
   onRequest: () => void;
 }) {
   const c = usePalette();
+  const actionsVisible = showActions ?? selected;
   return (
     <Card>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ selected }}
-        accessibilityLabel={`${helper.display_name}, ${Number(helper.distance_km).toLocaleString('de-DE')} Kilometer entfernt`}
-        accessibilityHint="Doppeltippen, um Details und die Anfrage-Aktionen anzuzeigen"
-        onPress={onSelect}
-      >
-        <View style={styles.helperHeader}>
-          <View style={[styles.avatar, { backgroundColor: c.surfaceContainerHigh }]}>
-            <Text style={[styles.avatarText, { color: c.onSurfaceVariant }]}>
-              {helperInitial(helper.display_name)}
+      <View style={styles.helperTopRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ selected }}
+          accessibilityLabel={`${helper.display_name}, ${formatHelperDistance(helper.distance_km)} entfernt`}
+          accessibilityHint="Doppeltippen, um Details und die Anfrage-Aktionen anzuzeigen"
+          onPress={onSelect}
+          style={styles.helperBody}
+        >
+          <View style={styles.helperHeader}>
+            <View style={[styles.avatar, { backgroundColor: c.surfaceContainerHigh }]}>
+              <Text style={[styles.avatarText, { color: c.onSurfaceVariant }]}>
+                {helperInitial(helper.display_name)}
+              </Text>
+            </View>
+            <View style={styles.helperMain}>
+              <Text style={[styles.helperName, { color: c.onSurface }]}>{helper.display_name}</Text>
+              <Text style={[styles.helperTrust, { color: c.onSurfaceVariant }]}>
+                {trustLabel(helper.trust_level)}
+              </Text>
+            </View>
+            <Text style={[styles.distance, { color: c.primary }]}>
+              {formatHelperDistance(helper.distance_km)}
             </Text>
           </View>
-          <View style={styles.helperMain}>
-            <Text style={[styles.helperName, { color: c.onSurface }]}>{helper.display_name}</Text>
-            <Text style={[styles.helperTrust, { color: c.onSurfaceVariant }]}>
-              {trustLabel(helper.trust_level)}
-            </Text>
-          </View>
-          <Text style={[styles.distance, { color: c.primary }]}>
-            {Number(helper.distance_km).toLocaleString('de-DE')} km
-          </Text>
-        </View>
-        <InfoRow
-          label="Bewertung"
-          value={
-            Number(helper.rating) > 0 ? `${Number(helper.rating).toFixed(1)} / 5` : 'Noch keine'
-          }
+          <InfoRow
+            label="Bewertung"
+            value={
+              Number(helper.rating) > 0 ? `${Number(helper.rating).toFixed(1)} / 5` : 'Noch keine'
+            }
+          />
+          <InfoRow
+            label="Regelmäßig verfügbar"
+            value={formatAvailableDays(helper.available_days)}
+          />
+          <InfoRow label="Abgeschlossene Einsätze" value={String(helper.total_walks)} />
+        </Pressable>
+        <FavoriteStarButton
+          helperName={helper.display_name}
+          favorite={favorited}
+          pending={favoritePending}
+          onToggle={onToggleFavorite}
         />
-        <InfoRow label="Regelmäßig verfügbar" value={formatAvailableDays(helper.available_days)} />
-        <InfoRow label="Abgeschlossene Einsätze" value={String(helper.total_walks)} />
-      </Pressable>
-      {selected ? (
+      </View>
+      {actionsVisible ? (
         <View style={styles.cardActions}>
           <Pressable
             accessibilityRole="button"
@@ -271,6 +302,16 @@ export default function ExploreScreen() {
         }
   );
   const helpers = helpersQuery.data ?? [];
+  const favoritesQuery = useFavoriteHelpers();
+  const favorites = favoritesQuery.data ?? [];
+  const toggleFavorite = useToggleHelperFavorite();
+  const favoriteIds = new Set(favorites.map((favorite) => favorite.helper_id));
+  const isFavoritePending = (helperId: string) =>
+    favoritesQuery.isFetching ||
+    (toggleFavorite.isPending && toggleFavorite.variables?.helperId === helperId);
+  const toggleHelperFavorite = (helperId: string) => {
+    toggleFavorite.mutate({ helperId, favorite: !favoriteIds.has(helperId) });
+  };
 
   const changeLocation = () => {
     router.push({ pathname: '/(tabs)/profile', params: { section: 'standort' } });
@@ -281,11 +322,80 @@ export default function ExploreScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <AppHeader
           title="Helfer:innen in der Nachbarschaft"
-          subtitle={`Verifizierte Unterstützung rund um dein ${homeLabel}.`}
+          subtitle={`Verifizierte Unterstützung rund um das ${homeLabel}.`}
           onNotifications={() => {
             router.push('/(tabs)/tracking');
           }}
         />
+
+        <View style={styles.favoritesSection}>
+          <View style={styles.resultHeading}>
+            <SectionTitle>Deine Favoriten</SectionTitle>
+            {favorites.length > 0 ? (
+              <Text style={[styles.resultCount, { color: c.secondary }]}>
+                {favorites.length === 1 ? '1 Helfer:in' : `${favorites.length} Helfer:innen`}
+              </Text>
+            ) : null}
+          </View>
+          <Text style={[styles.mapHint, { color: c.onSurfaceVariant }]}>
+            Helfer:innen, mit denen du schon zusammengearbeitet hast – unabhängig vom aktuellen
+            Suchradius.
+          </Text>
+          {favoritesQuery.isPending ? (
+            <LoadingView label="Favoriten werden geladen …" />
+          ) : favoritesQuery.isError ? (
+            <ErrorBox
+              message={`Favoriten konnten nicht geladen werden: ${favoriteHelperErrorMessage(favoritesQuery.error)}`}
+              onRetry={() => {
+                void favoritesQuery.refetch();
+              }}
+            />
+          ) : favorites.length === 0 ? (
+            <Card>
+              <EmptyText>
+                Tippe bei einer Helferin oder einem Helfer auf den Stern, um die Person hier zu
+                speichern und später schnell wiederzufinden.
+              </EmptyText>
+            </Card>
+          ) : (
+            favorites.map((favorite) => (
+              <HelperCard
+                key={favorite.helper_id}
+                helper={favorite}
+                selected={false}
+                showActions
+                favorited
+                favoritePending={isFavoritePending(favorite.helper_id)}
+                onToggleFavorite={() => {
+                  toggleHelperFavorite(favorite.helper_id);
+                }}
+                onSelect={() => {
+                  router.push({
+                    pathname: '/helper/[id]',
+                    params: { id: favorite.helper_id },
+                  });
+                }}
+                onOpenDetail={() => {
+                  router.push({
+                    pathname: '/helper/[id]',
+                    params: { id: favorite.helper_id },
+                  });
+                }}
+                onRequest={() => {
+                  router.push({
+                    pathname: '/booking/new',
+                    params: { helperId: favorite.helper_id },
+                  });
+                }}
+              />
+            ))
+          )}
+          {toggleFavorite.isError ? (
+            <ErrorBox
+              message={`Favorit konnte nicht gespeichert werden: ${favoriteHelperErrorMessage(toggleFavorite.error)}`}
+            />
+          ) : null}
+        </View>
 
         {originQuery.isPending ? (
           <LoadingView label={`${homeLabel} wird geladen …`} />
@@ -299,7 +409,7 @@ export default function ExploreScreen() {
         ) : center === null ? (
           <Card>
             <EmptyText>
-              {`Für deine Suche fehlt noch dein ${homeLabel}. Lege es einmalig im Profil fest – danach zeigt die Karte sofort alle Helfer:innen, deren Reisebereitschaft dich erreicht.`}
+              {`Für deine Suche fehlt noch das ${homeLabel}. Lege es einmalig im Profil fest – danach zeigt die Karte sofort alle Helfer:innen, deren Reisebereitschaft dich erreicht.`}
             </EmptyText>
             <ActionButton title={`${homeLabel} festlegen`} onPress={changeLocation} />
           </Card>
@@ -307,7 +417,7 @@ export default function ExploreScreen() {
           <>
             <View style={styles.filterSection}>
               <Text style={[styles.filterHint, { color: c.onSurfaceVariant }]}>
-                {`Angezeigt werden Helfer:innen, deren eigene Reisebereitschaft dein ${homeLabel} erreicht. Ein zusätzlicher km-Radius ist nicht nötig.`}
+                {`Angezeigt werden Helfer:innen, deren eigene Reisebereitschaft das ${homeLabel} erreicht. Ein zusätzlicher km-Radius ist nicht nötig.`}
               </Text>
               <Text style={[styles.filterLabel, { color: c.onSurface }]}>Betreuungsart</Text>
               <ChipRow>
@@ -388,7 +498,7 @@ export default function ExploreScreen() {
             ) : (
               <>
                 <View style={styles.resultHeading}>
-                  <SectionTitle>{`Rund um dein ${homeLabel}`}</SectionTitle>
+                  <SectionTitle>{`Rund um das ${homeLabel}`}</SectionTitle>
                   <Text style={[styles.resultCount, { color: c.secondary }]}>
                     {helpers.length === 1 ? '1 Treffer' : `${helpers.length} Treffer`}
                   </Text>
@@ -396,7 +506,7 @@ export default function ExploreScreen() {
                 {helpers.length === 0 ? (
                   <Card>
                     <EmptyText>
-                      {`Aktuell erreicht keine verifizierte Helferin und kein verifizierter Helfer dein ${homeLabel}. Sobald jemand seine Reisebereitschaft erweitert, erscheint die Person hier automatisch.`}
+                      {`Aktuell erreicht keine verifizierte Helferin und kein verifizierter Helfer das ${homeLabel}. Sobald jemand seine Reisebereitschaft erweitert, erscheint die Person hier automatisch.`}
                     </EmptyText>
                   </Card>
                 ) : (
@@ -405,6 +515,11 @@ export default function ExploreScreen() {
                       key={helper.helper_id}
                       helper={helper}
                       selected={selectedId === helper.helper_id}
+                      favorited={favoriteIds.has(helper.helper_id)}
+                      favoritePending={isFavoritePending(helper.helper_id)}
+                      onToggleFavorite={() => {
+                        toggleHelperFavorite(helper.helper_id);
+                      }}
                       onSelect={() => {
                         setSelectedId(helper.helper_id);
                       }}
@@ -433,6 +548,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: 16, paddingBottom: 40 },
   filterSection: { marginBottom: 16 },
+  favoritesSection: { marginBottom: 8 },
   filterHint: { fontFamily: appFonts.regular, fontSize: 12, lineHeight: 18, marginBottom: 8 },
   filterLabel: { fontFamily: appFonts.bold, fontSize: 13, marginTop: 10, marginBottom: 4 },
   mapHint: { fontFamily: appFonts.regular, fontSize: 12, lineHeight: 18, marginBottom: 8 },
@@ -501,6 +617,8 @@ const styles = StyleSheet.create({
   resultHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   resultCount: { fontFamily: appFonts.bold, fontSize: 12, marginBottom: 12 },
   helperHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
+  helperTopRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  helperBody: { flex: 1 },
   avatar: {
     width: 42,
     height: 42,

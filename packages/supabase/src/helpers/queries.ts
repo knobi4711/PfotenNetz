@@ -142,3 +142,67 @@ export async function fetchHelperDetail(
     slots: (Array.isArray(data.slots) ? data.slots : []) as unknown as HelperSlot[],
   };
 }
+
+/** A saved helper favorite with the public helper details shown in listings. */
+export type FavoriteHelper =
+  Database['public']['Functions']['list_favorite_helpers']['Returns'][number];
+
+/** Common fields shared by nearby helpers and saved favorites. */
+export type HelperSummary = Pick<
+  NearbyHelper | FavoriteHelper,
+  | 'helper_id'
+  | 'display_name'
+  | 'avatar_url'
+  | 'trust_level'
+  | 'distance_km'
+  | 'rating'
+  | 'total_walks'
+  | 'available_days'
+>;
+
+export function favoriteHelperErrorMessage(error: unknown): string {
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'object' && error !== null && 'message' in error
+        ? String(error.message)
+        : String(error);
+  if (
+    (message.includes('helper_favorites') || message.includes('list_favorite_helpers')) &&
+    (message.includes('schema cache') || message.includes('does not exist'))
+  ) {
+    return 'Die Favoriten sind auf dem Server noch nicht aktualisiert. Bitte die Remote-Migrationen anwenden.';
+  }
+  return message;
+}
+
+/** Loads the caller's saved favorites, newest first (RLS: seeker only). */
+export async function fetchFavoriteHelpers(
+  client: SupabaseClient<Database>
+): Promise<FavoriteHelper[]> {
+  const { data, error } = await client.rpc('list_favorite_helpers');
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** Saves a verified helper as a favorite for the caller (idempotent). */
+export async function addFavoriteHelper(
+  client: SupabaseClient<Database>,
+  helperId: string
+): Promise<void> {
+  if (helperId.trim() === '') throw new Error('Helper-ID fehlt.');
+  const { error } = await client
+    .from('helper_favorites')
+    .upsert({ helper_id: helperId }, { onConflict: 'seeker_id,helper_id', ignoreDuplicates: true });
+  if (error) throw error;
+}
+
+/** Removes a helper from the caller's favorites; a missing row is a no-op. */
+export async function removeFavoriteHelper(
+  client: SupabaseClient<Database>,
+  helperId: string
+): Promise<void> {
+  if (helperId.trim() === '') throw new Error('Helper-ID fehlt.');
+  const { error } = await client.from('helper_favorites').delete().eq('helper_id', helperId);
+  if (error) throw error;
+}

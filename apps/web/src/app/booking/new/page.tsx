@@ -23,7 +23,11 @@ import {
   type BookingType,
   type CareLocation,
 } from '@pfotennetz/supabase';
-import { BOOKING_TYPE_LABELS, maxDistanceForBookingType } from '@pfotennetz/shared';
+import {
+  BOOKING_TYPE_LABELS,
+  bookingTypeHasSafetyZone,
+  maxDistanceForBookingType,
+} from '@pfotennetz/shared';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { WebHeader } from '../../../components/WebHeader';
@@ -210,7 +214,12 @@ function NewBookingForm() {
     if (!safety) return setFormError('Bitte bestätige die Sicherheitshinweise.');
     const customTrackingRadius =
       customRadius.trim() === '' ? null : parseTrackingRadiusKm(customRadius);
-    if (!isEditMode && customRadius.trim() !== '' && customTrackingRadius === null)
+    if (
+      !isEditMode &&
+      bookingTypeHasSafetyZone(type) &&
+      customRadius.trim() !== '' &&
+      customTrackingRadius === null
+    )
       return setFormError('Bitte gib eine Sicherheitszone zwischen 100 m und 10 km an.');
     const amount = Number(price.replace(',', '.'));
     if (
@@ -275,7 +284,9 @@ function NewBookingForm() {
         isUrgent: urgent,
         careNotes: notes.trim() || null,
         careLocation,
-        trackingRadiusM: customTrackingRadius ?? trackingRadius,
+        trackingRadiusM: bookingTypeHasSafetyZone(type)
+          ? (customTrackingRadius ?? trackingRadius)
+          : undefined,
       },
       { onSuccess: (booking) => router.replace(`/booking/${booking.id}`) }
     );
@@ -596,7 +607,7 @@ function NewBookingForm() {
               Dringender Betreuungsfall
             </label>
           </section>
-          {!isEditMode ? (
+          {!isEditMode && bookingTypeHasSafetyZone(type) ? (
             <section className="card p-7">
               <h2 className="text-xl font-extrabold">Sicherheitszone</h2>
               <p className="mt-2 text-sm leading-6 text-on-surface-variant">

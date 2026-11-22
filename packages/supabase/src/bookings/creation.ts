@@ -18,7 +18,14 @@ export type BookingType = Database['public']['Enums']['booking_type'];
 export type BookingCurrency = Database['public']['Enums']['currency'];
 export type CareLocation = Database['public']['Tables']['bookings']['Row']['care_location'];
 
-export const BOOKING_TYPES: BookingType[] = ['walk', 'feeding', 'vacation', 'daycare', 'ride'];
+export const BOOKING_TYPES: BookingType[] = [
+  'walk',
+  'feeding',
+  'play',
+  'vacation',
+  'daycare',
+  'ride',
+];
 
 /** Short German label for a safety-zone radius, e.g. `500 m`, `2 km` or `1,5 km`. */
 export function formatTrackingRadius(meters: number): string {

@@ -35,6 +35,7 @@ import {
   type Database,
 } from '@pfotennetz/supabase';
 import {
+  bookingTypeHasSafetyZone,
   formatCurrency,
   formatDate,
   formatTimebankHoursMagnitude,
@@ -619,10 +620,12 @@ export default function BookingDetailScreen() {
                     : `${formatCurrency(booking.price_eur_cents)}${booking.currency === 'PER_VISIT' ? ' pro Besuch' : ''}`
                 }
               />
-              <InfoRow
-                label="Sicherheitszone"
-                value={`${formatTrackingRadius(booking.tracking_radius_m)} um den Tracking-Startpunkt`}
-              />
+              {bookingTypeHasSafetyZone(booking.type) ? (
+                <InfoRow
+                  label="Sicherheitszone"
+                  value={`${formatTrackingRadius(booking.tracking_radius_m)} um den Tracking-Startpunkt`}
+                />
+              ) : null}
               {booking.status === 'completed' &&
               isHelper &&
               Number(booking.timebank_credits_earned) > 0 ? (

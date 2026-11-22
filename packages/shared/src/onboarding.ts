@@ -56,7 +56,7 @@ export function buildOnboardingSteps(facts: OnboardingFacts): OnboardingStep[] {
         'PfotenNetz verbindet Tierhalter:innen und Helfer:innen in deiner Nachbarschaft. ' +
         'Das Wichtigste auf einen Blick:',
       bullets: [
-        'Betreuung finden und anbieten – Gassi, Füttern, Urlaub oder Tagesbetreuung.',
+        'Betreuung finden und anbieten – Gassi, Füttern, Streicheln & Spielen, Urlaub oder Tagesbetreuung.',
         'Tierprofile mit Notfallkarte für unterwegs.',
         'Karte, Gefahrenradar und Vermisstenmeldungen in deiner Nähe.',
         'Community, Tauschbörse und Zeitbank für faire Nachbarschaftshilfe.',

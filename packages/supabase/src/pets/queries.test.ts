@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../types/database';
 import {
   createPet,
+  deletePet,
   fetchOwnPets,
   fetchPetsByIds,
   setPetActive,
@@ -11,6 +12,7 @@ import {
 
 function clientWithStubs(stubs: { userId: string | null; result: unknown }) {
   const calls: { table: string; values?: unknown; filters: string[] }[] = [];
+  const removedPaths: string[][] = [];
   const builder = (table: string) => {
     const filters: string[] = [];
     const chain = {
@@ -23,6 +25,10 @@ function clientWithStubs(stubs: { userId: string | null; result: unknown }) {
         calls.push({ table, values, filters });
         return chain;
       },
+      delete: () => {
+        calls.push({ table, filters });
+        return chain;
+      },
       eq: (column: string, value: unknown) => {
         filters.push(`${column}=${String(value)}`);
         return chain;
@@ -33,6 +39,7 @@ function clientWithStubs(stubs: { userId: string | null; result: unknown }) {
       },
       order: () => Promise.resolve(stubs.result),
       single: () => Promise.resolve(stubs.result),
+      then: (resolve: (value: unknown) => unknown) => Promise.resolve(stubs.result).then(resolve),
     };
     return chain;
   };
@@ -42,8 +49,16 @@ function clientWithStubs(stubs: { userId: string | null; result: unknown }) {
         Promise.resolve({ data: { user: stubs.userId === null ? null : { id: stubs.userId } } }),
     },
     from: (table: string) => builder(table),
+    storage: {
+      from: () => ({
+        remove: (paths: string[]) => {
+          removedPaths.push(paths);
+          return Promise.resolve({ data: [], error: null });
+        },
+      }),
+    },
   } as unknown as SupabaseClient<Database>;
-  return { client, calls };
+  return { client, calls, removedPaths };
 }
 
 describe('pets queries', () => {
@@ -159,5 +174,30 @@ describe('pets queries', () => {
     await expect(setPetActive(client, 'pet-1', false)).resolves.toEqual(pet);
     const updateCall = calls.find((call) => call.values !== undefined);
     expect(updateCall?.values).toEqual({ is_active: false });
+  });
+
+  it('deletes a pet and its photo scoped to the owner', async () => {
+    const { client, calls, removedPaths } = clientWithStubs({
+      userId: 'user-1',
+      result: { data: null, error: null },
+    });
+
+    await expect(deletePet(client, 'pet-1')).resolves.toBeUndefined();
+
+    expect(removedPaths).toEqual([['user-1/pet-1/avatar.jpg']]);
+    const deleteCall = calls.find((call) => call.table === 'pets');
+    expect(deleteCall?.filters).toEqual(['id=pet-1', 'owner_id=user-1']);
+  });
+
+  it('explains why a pet with bookings cannot be deleted', async () => {
+    const { client } = clientWithStubs({
+      userId: 'user-1',
+      result: {
+        data: null,
+        error: { code: '23503', message: 'update or delete violates foreign key constraint' },
+      },
+    });
+
+    await expect(deletePet(client, 'pet-1')).rejects.toThrow(/Buchungen/);
   });
 });

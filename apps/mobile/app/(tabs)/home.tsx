@@ -32,7 +32,7 @@ import {
   selectHighlightedBooking,
   type DashboardSectionId,
 } from '../../lib/dashboard';
-import { useDashboardOrder } from '../../lib/use-dashboard-order';
+import { useDashboardLayout } from '../../lib/use-dashboard-layout';
 import { DashboardSectionSorter } from '../../components/dashboard-sorter';
 import {
   ActionButton,
@@ -239,7 +239,17 @@ export default function HomeScreen() {
   const c = usePalette();
   const scrollRef = useRef<ScrollView>(null);
   const auth = useAuth();
-  const { order, move, reset, isCustom } = useDashboardOrder(auth.userId);
+  const {
+    order,
+    hidden,
+    visible,
+    move,
+    resetOrder,
+    toggleHidden,
+    showAll,
+    isCustomOrder,
+    hasHiddenSections,
+  } = useDashboardLayout(auth.userId);
   const [editing, setEditing] = useState(false);
   const bookingsQuery = useBookings();
   const accountQuery = useTimebankAccount();
@@ -336,7 +346,7 @@ export default function HomeScreen() {
                       ? 'Wird geladen …'
                       : nearbyHelperStats.data === null
                         ? 'Standort im Profil festlegen.'
-                        : `Verifiziert rund um dein ${homeLabel}.`}
+                        : `Verifiziert rund um das ${homeLabel}.`}
                 </Text>
               </View>
               <MaterialCommunityIcons name="chevron-right" size={22} color={c.outline} />
@@ -570,18 +580,31 @@ export default function HomeScreen() {
 
         {editing ? (
           <Card>
-            <SectionTitle>Dashboard anordnen</SectionTitle>
+            <SectionTitle>Dashboard anpassen</SectionTitle>
             <Text style={[styles.petMeta, { color: c.onSurfaceVariant }]}>
-              Ziehe die Bereiche am Griff in deine Wunschreihenfolge. Die Anordnung wird für dein
-              Konto gespeichert.
+              Ziehe die Bereiche am Griff in deine Wunschreihenfolge und tippe sie an, um sie ein-
+              oder auszublenden. Beides wird für dein Konto gespeichert.
             </Text>
-            <DashboardSectionSorter order={order} onReorder={move} scrollRef={scrollRef} />
+            <DashboardSectionSorter
+              order={order}
+              hidden={hidden}
+              onReorder={move}
+              onToggleHidden={toggleHidden}
+              scrollRef={scrollRef}
+            />
             <ActionButton title="Fertig" onPress={() => setEditing(false)} />
-            {isCustom ? (
+            {isCustomOrder ? (
               <ActionButton
                 title="Standardanordnung wiederherstellen"
                 variant="secondary"
-                onPress={reset}
+                onPress={resetOrder}
+              />
+            ) : null}
+            {hasHiddenSections ? (
+              <ActionButton
+                title="Alle Bereiche wieder anzeigen"
+                variant="secondary"
+                onPress={showAll}
               />
             ) : null}
           </Card>
@@ -589,7 +612,7 @@ export default function HomeScreen() {
           <View style={styles.toolbar}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Dashboard-Bereiche anordnen"
+              accessibilityLabel="Dashboard-Bereiche anordnen und ein- oder ausblenden"
               onPress={openEditor}
               style={({ pressed }) => [
                 styles.toolbarButton,
@@ -597,19 +620,28 @@ export default function HomeScreen() {
               ]}
             >
               <MaterialCommunityIcons name="tune-variant" size={16} color={c.onSurface} />
-              <Text style={[styles.toolbarLabel, { color: c.onSurface }]}>Anordnen</Text>
+              <Text style={[styles.toolbarLabel, { color: c.onSurface }]}>Anpassen</Text>
             </Pressable>
           </View>
         )}
 
         {/*
           The sections stay mounted while editing: queries and local card state
-          (e.g. the loaded temperature) are kept when the order changes.
+          (e.g. the loaded temperature) are kept when the order changes. Hidden
+          sections are not rendered at all.
         */}
         <View style={editing ? styles.hidden : undefined}>
-          {order.map((id) => (
+          {visible.map((id) => (
             <View key={id}>{renderSection(id)}</View>
           ))}
+          {visible.length === 0 ? (
+            <Card>
+              <EmptyText>
+                Alle Bereiche sind ausgeblendet. Tippe oben auf „Anpassen“, um sie wieder
+                einzublenden.
+              </EmptyText>
+            </Card>
+          ) : null}
           <ActionButton
             title="Neue Betreuung buchen"
             onPress={() => {

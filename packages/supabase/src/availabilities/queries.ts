@@ -11,6 +11,7 @@ export type AvailabilityDay = (typeof AVAILABILITY_DAYS)[number];
 export const AVAILABILITY_BOOKING_TYPES: BookingType[] = [
   'walk',
   'feeding',
+  'play',
   'vacation',
   'daycare',
   'ride',
@@ -458,10 +459,24 @@ export interface AvailabilitySlotLike {
   is_active?: boolean | undefined;
 }
 
+interface BerlinDay {
+  /** 0 = Sunday … 6 = Saturday. */
+  weekday: number;
+  /** Calendar day in Europe/Berlin as UTC midnight, used to step through a range. */
+  utc: number;
+}
+
 /**
- * Client-side check: does a booking window fall inside at least one active
- * slot of the helper (weekday + time + booking type)?
+ * Client-side check: does a booking window fall inside the helper's active
+ * availability (weekday + time + booking type)?
  * Times are compared in the booking's local Europe/Berlin wall clock.
+ *
+ * A single-day booking must fit completely into one slot. Multi-day bookings
+ * (e.g. an overnight or weekend stay) are checked per calendar day: the start
+ * time must be inside a slot on the first day, the end time inside a slot on
+ * the last day, and every day in between needs an active slot of the requested
+ * type. The recurring weekly model cannot express the hours between those
+ * daily windows (e.g. overnight), so they are not required.
  */
 export function isBookingCoveredByAvailabilities(
   availabilities: AvailabilitySlotLike[],
@@ -470,45 +485,72 @@ export function isBookingCoveredByAvailabilities(
   const start = new Date(input.startAt);
   const end = new Date(input.endAt);
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) return false;
-  // Weekday in Europe/Berlin for recurring-slot matching (0 = Sunday).
-  const berlinDay = berlinWeekday(start);
-  const startHm = berlinTime(start);
-  const endHm = berlinTime(end);
-  // Multi-day bookings must be fully covered per-day is out of scope for the
-  // recurring model; require same-day for a strict match.
-  if (berlinDay !== berlinWeekday(end)) return false;
-  return availabilities.some((slot) => {
-    if (slot.is_active === false) return false;
-    if (slot.day_of_week !== berlinDay) return false;
-    if (!slot.booking_types.includes(input.type)) return false;
-    return slot.start_time.slice(0, 5) <= startHm && endHm <= slot.end_time.slice(0, 5);
+
+  const slots = availabilities.filter(
+    (slot) => slot.is_active !== false && slot.booking_types.includes(input.type)
+  );
+  if (slots.length === 0) return false;
+
+  const startDay = berlinDay(start);
+  const startMinutes = timeToMinutes(berlinTime(start));
+  // The end is exclusive: midnight belongs to the previous day's window.
+  let endMinutes = timeToMinutes(berlinTime(end));
+  let lastDay = berlinDay(end);
+  if (endMinutes === 0) {
+    lastDay = berlinDay(new Date(end.getTime() - 1));
+    endMinutes = MINUTES_PER_DAY;
+  }
+
+  const slotCovers = (slot: AvailabilitySlotLike, from: number, to: number): boolean =>
+    timeToMinutes(slot.start_time) <= from && to <= timeToMinutes(slot.end_time);
+
+  if (startDay.utc === lastDay.utc) {
+    return slots.some(
+      (slot) => slot.day_of_week === startDay.weekday && slotCovers(slot, startMinutes, endMinutes)
+    );
+  }
+
+  const weekdays: number[] = [];
+  for (let utc = startDay.utc; utc <= lastDay.utc; utc += DAY_MS) {
+    weekdays.push(new Date(utc).getUTCDay());
+  }
+
+  return weekdays.every((weekday, index) => {
+    const daySlots = slots.filter((slot) => slot.day_of_week === weekday);
+    if (daySlots.length === 0) return false;
+    if (index === 0) return daySlots.some((slot) => slotCovers(slot, startMinutes, startMinutes));
+    if (index === weekdays.length - 1) {
+      return daySlots.some((slot) => slotCovers(slot, endMinutes, endMinutes));
+    }
+    return true;
   });
 }
 
-function berlinWeekday(date: Date): number {
-  // en-GB weekday short -> map to 0=Sun..6=Sat via explicit format.
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MINUTES_PER_DAY = 24 * 60;
+
+function timeToMinutes(value: string): number {
+  const [hours = '0', minutes = '0'] = value.split(':');
+  return Number.parseInt(hours, 10) * 60 + Number.parseInt(minutes, 10);
+}
+
+function berlinDay(date: Date): BerlinDay {
   const parts = new Intl.DateTimeFormat('de-DE', {
     timeZone: 'Europe/Berlin',
-    weekday: 'short',
-  }).format(date);
-  const map: Record<string, number> = {
-    So: 0,
-    Mo: 1,
-    Di: 2,
-    Mi: 3,
-    Do: 4,
-    Fr: 5,
-    Sa: 6,
-  };
-  return map[parts] ?? date.getDay();
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const part = (type: string) => Number(parts.find((entry) => entry.type === type)?.value);
+  const utc = Date.UTC(part('year'), part('month') - 1, part('day'));
+  return { weekday: new Date(utc).getUTCDay(), utc };
 }
 
 function berlinTime(date: Date): string {
-  const parts = new Intl.DateTimeFormat('de-DE', {
+  return new Intl.DateTimeFormat('de-DE', {
     timeZone: 'Europe/Berlin',
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
+    hourCycle: 'h23',
   }).format(date);
-  return parts;
 }
