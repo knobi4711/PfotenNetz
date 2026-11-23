@@ -166,6 +166,23 @@ async function main() {
     }),
   });
 
+  // Ein Edit committet alle Änderungen, die in ihm stecken – auch offene Drafts
+  // fremder Tracks, die in der Play Console angelegt wurden. Genau so landete
+  // 0.5.1 versehentlich in der Einreichung "Geschlossener Test – Ceta".
+  const trackList = await request(`${editRoot}/tracks`, { headers: authorization });
+  const strayDrafts = (trackList.tracks ?? []).filter(
+    (candidate) =>
+      candidate.track !== track &&
+      (candidate.releases ?? []).some((candidateRelease) => candidateRelease.status === 'draft')
+  );
+  if (strayDrafts.length > 0 && process.env.GOOGLE_PLAY_ALLOW_STRAY_DRAFTS !== '1') {
+    throw new Error(
+      'Andere Tracks enthalten offene Draft-Releases, die dieser Commit mitveröffentlichen würde: ' +
+        `${strayDrafts.map((candidate) => candidate.track).join(', ')}. ` +
+        'Bitte in der Play Console entfernen (oder GOOGLE_PLAY_ALLOW_STRAY_DRAFTS=1 setzen).'
+    );
+  }
+
   await request(`${editRoot}:commit`, {
     method: 'POST',
     headers: { ...authorization, 'content-type': 'application/json' },

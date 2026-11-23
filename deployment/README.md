@@ -102,6 +102,11 @@ Ablauf bei jedem App-Release:
    Ohne weitere Angabe landet der Build auf dem geschlossenen Testtrack `alpha`; für die
    Produktionsspur `GOOGLE_PLAY_TRACK=production` voranstellen (PowerShell:
    `$env:GOOGLE_PLAY_TRACK='production'`).
+   Das Skript committet einen Play-Edit, und ein Commit veröffentlicht **alle** Änderungen
+   in diesem Edit. Liegt in einem anderen Track noch ein offener Draft-Release (z. B. in
+   „Geschlossener Test – Ceta“), bricht der Upload deshalb ab – der Draft muss vorher in
+   der Play Console entfernt werden. Nur mit `GOOGLE_PLAY_ALLOW_STRAY_DRAFTS=1` wird
+   trotzdem committet.
    Der Service-Account aus `apps/mobile/.secrets/google-play-service-account.json` muss
    im jeweiligen Play-Console-Konto unter „Nutzer und Berechtigungen“ eingeladen sein
    (App-Berechtigungen „App-Informationen ansehen“ und „Release auf Test-Tracks
