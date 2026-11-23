@@ -120,9 +120,10 @@ Konfiguration liegt in `apps/mobile/app.json`; direkte Änderungen in
 
 Zu jedem Release-Build gehört die Mapping-Datei
 `apps/mobile/android/app/build/outputs/mapping/release/mapping.txt`. Das
-Upload-Skript lädt sie automatisch als Deobfuskationsdatei zu Google Play hoch;
-schlägt das fehl, ist der Release trotzdem gültig, dann muss sie in der Play
-Console manuell ergänzt werden.
+Upload-Skript lädt sie als Deobfuskationsdatei (`deobfuscationFileType=proguard`)
+hoch, bevor der Edit committet wird – nach dem Commit lehnt Play den Upload für
+diese Version ab. Schlägt der Mapping-Upload fehl, ist der Release trotzdem
+gültig; dann bleibt nur, die Datei für den nächsten Build aufzubewahren.
 
 ## Randlose Anzeige (Edge-to-Edge)
 

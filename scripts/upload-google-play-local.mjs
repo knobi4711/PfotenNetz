@@ -27,7 +27,8 @@ const aabPath = path.resolve(
 );
 // R8 ist in Release-Builds aktiv, deshalb gehört zu jedem Build eine
 // Mapping-Datei. Sie wird mit hochgeladen, damit Play Absturzberichte
-// entobfuskiert darstellen kann.
+// entobfuskiert darstellen kann. Der Dateityp heißt in der API `proguard`,
+// und der Upload muss vor dem Commit des Edits passieren.
 const mappingPath = path.resolve(
   rootDir,
   process.env.ANDROID_MAPPING_PATH ??
@@ -130,7 +131,7 @@ async function main() {
   try {
     const mapping = await fs.readFile(mappingPath);
     await request(
-      `${uploadRoot}/deobfuscationfiles/${versionCode}?deobfuscationFileType=mapping`,
+      `${uploadRoot}/apks/${versionCode}/deobfuscationFiles/proguard`,
       {
         method: 'POST',
         headers: {
