@@ -99,6 +99,9 @@ Ablauf bei jedem App-Release:
    Wechsel des Play-Console-Kontos erhalten.
 2. AAB bauen (`apps/mobile/android`: `./gradlew.bat app:bundleRelease`) und mit
    `pnpm --filter @pfotennetz/mobile upload:android:local` zu Google Play hochladen.
+   Ohne weitere Angabe landet der Build auf dem geschlossenen Testtrack `alpha`; für die
+   Produktionsspur `GOOGLE_PLAY_TRACK=production` voranstellen (PowerShell:
+   `$env:GOOGLE_PLAY_TRACK='production'`).
    Der Service-Account aus `apps/mobile/.secrets/google-play-service-account.json` muss
    im jeweiligen Play-Console-Konto unter „Nutzer und Berechtigungen“ eingeladen sein
    (App-Berechtigungen „App-Informationen ansehen“ und „Release auf Test-Tracks

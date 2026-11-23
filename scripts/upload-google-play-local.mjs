@@ -5,12 +5,13 @@ import { fileURLToPath } from 'node:url';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const packageName = process.env.ANDROID_APPLICATION_ID ?? 'app.pfotennetz';
-// PfotenNetz ships through the closed test track (`alpha`). The internal test
-// track is no longer used; GOOGLE_PLAY_TRACK can still override it when needed.
+// Der Standard bleibt der geschlossene Testtrack (`alpha`). Für die
+// Produktionsspur `GOOGLE_PLAY_TRACK=production` setzen; ein bereits
+// verwendeter versionCode wird von Google abgelehnt.
 const track = process.env.GOOGLE_PLAY_TRACK ?? 'alpha';
 const releaseNotes =
   process.env.GOOGLE_PLAY_RELEASE_NOTES ??
-  'Neu in 0.5.0: Helfer:innen als Favoriten speichern und schneller wiederfinden. Das Dashboard lässt sich per Drag & Drop frei anordnen. Neue Betreuungsart „Spielen“ und Tierprofile lassen sich jetzt dauerhaft löschen.';
+  'Neu in 0.5.1: Helfer:innen als Favoriten speichern und schneller wiederfinden. Das Dashboard lässt sich per Drag & Drop frei anordnen. Neue Betreuungsart „Spielen“ und Tierprofile lassen sich jetzt dauerhaft löschen.';
 const expectedServiceAccount =
   process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL ??
   'pfotennetz-play-upload@pfotennetz.iam.gserviceaccount.com';
@@ -57,7 +58,13 @@ async function responseBody(response) {
 }
 
 async function request(url, options = {}) {
-  const response = await fetch(url, options);
+  let response;
+  try {
+    response = await fetch(url, options);
+  } catch (error) {
+    const cause = error.cause?.code ?? error.cause?.message ?? error.message;
+    throw new Error(`Netzwerkfehler bei ${url}: ${cause}`);
+  }
   const body = await responseBody(response);
   if (!response.ok) {
     throw new Error(`Google Play API ${response.status}: ${JSON.stringify(body)}`);
