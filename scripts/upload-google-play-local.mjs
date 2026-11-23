@@ -11,7 +11,7 @@ const packageName = process.env.ANDROID_APPLICATION_ID ?? 'app.pfotennetz';
 const track = process.env.GOOGLE_PLAY_TRACK ?? 'alpha';
 const releaseNotes =
   process.env.GOOGLE_PLAY_RELEASE_NOTES ??
-  'Neu in 0.5.1: Helfer:innen als Favoriten speichern und schneller wiederfinden. Das Dashboard lässt sich per Drag & Drop frei anordnen. Neue Betreuungsart „Spielen“ und Tierprofile lassen sich jetzt dauerhaft löschen.';
+  'Neu in 0.5.2: Kleinere App-Datei durch optimierten Release-Build und angepasste Systemleisten für randlose Displays unter Android 15+.';
 const expectedServiceAccount =
   process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL ??
   'pfotennetz-play-upload@pfotennetz.iam.gserviceaccount.com';
@@ -24,6 +24,14 @@ const aabPath = path.resolve(
   rootDir,
   process.env.ANDROID_AAB_PATH ??
     'apps/mobile/android/app/build/outputs/bundle/release/app-release.aab'
+);
+// R8 ist in Release-Builds aktiv, deshalb gehört zu jedem Build eine
+// Mapping-Datei. Sie wird mit hochgeladen, damit Play Absturzberichte
+// entobfuskiert darstellen kann.
+const mappingPath = path.resolve(
+  rootDir,
+  process.env.ANDROID_MAPPING_PATH ??
+    'apps/mobile/android/app/build/outputs/mapping/release/mapping.txt'
 );
 
 function base64Url(value) {
@@ -118,6 +126,29 @@ async function main() {
     body: aab,
   });
   const versionCode = String(bundle.versionCode);
+
+  try {
+    const mapping = await fs.readFile(mappingPath);
+    await request(
+      `${uploadRoot}/deobfuscationfiles/${versionCode}?deobfuscationFileType=mapping`,
+      {
+        method: 'POST',
+        headers: {
+          ...authorization,
+          'content-type': 'application/octet-stream',
+          'content-length': String(mapping.byteLength),
+        },
+        body: mapping,
+      }
+    );
+    console.log(`Mapping-Datei hochgeladen: ${path.relative(rootDir, mappingPath)}`);
+  } catch (error) {
+    console.warn(
+      `Mapping-Datei nicht hochgeladen (${path.relative(rootDir, mappingPath)}): ${
+        error instanceof Error ? error.message : error
+      }`
+    );
+  }
 
   await request(`${editRoot}/tracks/${encodeURIComponent(track)}`, {
     method: 'PUT',

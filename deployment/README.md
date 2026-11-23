@@ -109,3 +109,25 @@ Ablauf bei jedem App-Release:
    antwortet die API trotz gültigem Token mit HTTP 403.
 3. `pnpm --filter @pfotennetz/web build` ausführen und den Web-Deploy wie oben beschrieben.
 4. Live prüfen, dass die neue Version im ausgelieferten Dashboard-Chunk enthalten ist.
+
+## Release-Build-Optimierung (R8)
+
+`expo-build-properties` aktiviert R8 (`enableMinifyInReleaseBuilds`) und das
+Ressourcen-Shrinking (`enableShrinkResourcesInReleaseBuilds`). Beides gehört zur
+DEX-Optimierung, die Google Play im Release-Dashboard einfordert. Die
+Konfiguration liegt in `apps/mobile/app.json`; direkte Änderungen in
+`apps/mobile/android` überleben einen `expo prebuild` nicht.
+
+Zu jedem Release-Build gehört die Mapping-Datei
+`apps/mobile/android/app/build/outputs/mapping/release/mapping.txt`. Das
+Upload-Skript lädt sie automatisch als Deobfuskationsdatei zu Google Play hoch;
+schlägt das fehl, ist der Release trotzdem gültig, dann muss sie in der Play
+Console manuell ergänzt werden.
+
+## Randlose Anzeige (Edge-to-Edge)
+
+Das Config-Plugin `apps/mobile/plugins/with-edge-to-edge-theme.js` entfernt die
+deprecated Theme-Parameter `android:statusBarColor` und
+`android:navigationBarColor`. React Native setzt die transparenten Systemleisten
+bei `edgeToEdgeEnabled=true` selbst. Ohne das Plugin meldet Google Play im
+Release-Dashboard „nicht mehr unterstützte Parameter für die randlose Anzeige“.

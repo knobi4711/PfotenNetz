@@ -3,7 +3,7 @@
     "name": "PfotenNetz",
     "slug": "pfotennetz",
     "scheme": "pfotennetz",
-    "version": "0.5.1",
+    "version": "0.5.2",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/pfotennetz-logo.png",
@@ -22,7 +22,7 @@
     },
     "android": {
       "package": "app.pfotennetz",
-      "versionCode": 51,
+      "versionCode": 52,
       "intentFilters": [
         {
           "action": "VIEW",
@@ -110,7 +110,17 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      "./plugins/with-release-signing"
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ],
+      "./plugins/with-release-signing",
+      "./plugins/with-edge-to-edge-theme"
     ],
     "experiments": {
       "typedRoutes": true,
