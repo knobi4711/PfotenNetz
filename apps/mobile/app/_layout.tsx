@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Stack } from 'expo-router/stack';
 import { router, useSegments } from 'expo-router';
 import * as Linking from 'expo-linking';
+import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native';
 import type * as Notifications from 'expo-notifications';
@@ -19,6 +20,7 @@ import {
   useRegisterDevice,
 } from '@pfotennetz/supabase';
 import { Providers } from '../providers/Providers';
+import { useTheme } from '../providers/theme';
 import '../lib/geofence';
 import '../lib/tracking-background';
 import { ErrorBox, LoadingView, usePalette } from '../components/ui';
@@ -226,10 +228,21 @@ export default function RootLayout() {
 
   return (
     <Providers>
+      <ThemedStatusBar />
       <AuthDeepLinkHandler />
       <AuthGate />
     </Providers>
   );
+}
+
+/**
+ * Die Systemleisten-Symbole müssen zum jeweiligen Theme passen: dunkle Symbole
+ * auf der hellen Palette, helle Symbole im Dark Mode. Ohne diesen Aufruf bleiben
+ * die Symbole immer weiß und sind auf dem hellen Hintergrund kaum lesbar.
+ */
+function ThemedStatusBar() {
+  const { effectiveMode } = useTheme();
+  return <StatusBar style={effectiveMode === 'dark' ? 'light' : 'dark'} />;
 }
 
 function AuthDeepLinkHandler() {
