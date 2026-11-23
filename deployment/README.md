@@ -132,3 +132,19 @@ deprecated Theme-Parameter `android:statusBarColor` und
 `android:navigationBarColor`. React Native setzt die transparenten Systemleisten
 bei `edgeToEdgeEnabled=true` selbst. Ohne das Plugin meldet Google Play im
 Release-Dashboard „nicht mehr unterstützte Parameter für die randlose Anzeige“.
+
+### Bekannte Upstream-Warnung (Stand 0.5.2)
+
+Trotz entferntem Theme-Parameter bleibt im Release-Dashboard der Hinweis
+„nicht mehr unterstützte APIs … für die randlose Anzeige“ mit diesen Fundstellen:
+
+- `com.facebook.react.modules.statusbar.StatusBarModule` (`getStatusBarColor`, `setStatusBarColor`)
+- `com.facebook.react.views.view.WindowUtilKt.enableEdgeToEdge` (`setStatusBarColor`, `setNavigationBarColor`)
+- `com.google.android.material.bottomsheet.BottomSheetDialog.onCreate` (`setStatusBarColor`)
+
+Alle drei liegen in Bibliotheken, nicht im App-Code. React Native schreibt die
+Farben auch auf `main` (0.88/0.89) noch in `WindowUtilKt.enableEdgeToEdge` und im
+`StatusBarModule`; die Aufrufe sind unter Android 15+ wirkungslos. Das Material-
+Modul kommt über `expo-router` und `react-native-screens` und lässt sich nicht
+entfernen. Der Hinweis ist als „Aktion empfohlen“ eingestuft und blockiert keine
+Veröffentlichung – er verschwindet erst mit einem entsprechenden RN-Update.
