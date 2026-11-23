@@ -107,6 +107,10 @@ Ablauf bei jedem App-Release:
    „Geschlossener Test – Ceta“), bricht der Upload deshalb ab – der Draft muss vorher in
    der Play Console entfernt werden. Nur mit `GOOGLE_PLAY_ALLOW_STRAY_DRAFTS=1` wird
    trotzdem committet.
+   Der Track `alpha` behält bewusst seinen letzten Release (`0.5.0`): Play löscht Tracks
+   nicht, und das Leeren einer Spur erzeugt nur einen weiteren Eintrag in der
+   Einreichungs-Aktivität. Solange dort kein neuer Draft entsteht, taucht `alpha` in
+   künftigen Einreichungen nicht auf.
    Der Service-Account aus `apps/mobile/.secrets/google-play-service-account.json` muss
    im jeweiligen Play-Console-Konto unter „Nutzer und Berechtigungen“ eingeladen sein
    (App-Berechtigungen „App-Informationen ansehen“ und „Release auf Test-Tracks
