@@ -214,6 +214,11 @@ verwenden, weil es auch `site_url = "http://localhost:3000"` überschreiben wür
 
 ## Remote-Migrationen
 
+Es gibt **keinen lokalen Supabase-Stack**. Alle Datenbankarbeiten laufen gegen das
+verknüpfte Remote-Projekt: `supabase migration list`, `supabase db push`,
+`supabase db lint --linked` und `supabase gen types typescript --linked --schema public`.
+`supabase start` bzw. Docker/Postgres lokal sind nicht Teil des Workflows.
+
 Der read-only Check vom 23. September 2026 zeigt, dass die lokalen Migrationen `000` bis `026`
 auch im verknüpften Remote-Projekt registriert sind.
 
