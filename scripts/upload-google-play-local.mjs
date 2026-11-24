@@ -11,7 +11,7 @@ const packageName = process.env.ANDROID_APPLICATION_ID ?? 'app.pfotennetz';
 const track = process.env.GOOGLE_PLAY_TRACK ?? 'alpha';
 const releaseNotes =
   process.env.GOOGLE_PLAY_RELEASE_NOTES ??
-  'Neu in 0.5.2: Kleinere App-Datei durch optimierten Release-Build und angepasste Systemleisten für randlose Displays unter Android 15+.';
+  'Neu in 0.5.3: Vergütung transparent erklärt (Euro bilateral, Nachbarschafts-Stunden als Richtwert) und Abrechnung in 5-Minuten-Schritten. Dazu individuelle Zeitfenster bei Betreuungsanfragen sowie ein Kalender mit blockierten Zeiten.';
 const expectedServiceAccount =
   process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL ??
   'pfotennetz-play-upload@pfotennetz.iam.gserviceaccount.com';
@@ -130,18 +130,15 @@ async function main() {
 
   try {
     const mapping = await fs.readFile(mappingPath);
-    await request(
-      `${uploadRoot}/apks/${versionCode}/deobfuscationFiles/proguard`,
-      {
-        method: 'POST',
-        headers: {
-          ...authorization,
-          'content-type': 'application/octet-stream',
-          'content-length': String(mapping.byteLength),
-        },
-        body: mapping,
-      }
-    );
+    await request(`${uploadRoot}/apks/${versionCode}/deobfuscationFiles/proguard`, {
+      method: 'POST',
+      headers: {
+        ...authorization,
+        'content-type': 'application/octet-stream',
+        'content-length': String(mapping.byteLength),
+      },
+      body: mapping,
+    });
     console.log(`Mapping-Datei hochgeladen: ${path.relative(rootDir, mappingPath)}`);
   } catch (error) {
     console.warn(
