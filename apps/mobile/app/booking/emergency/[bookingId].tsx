@@ -71,7 +71,10 @@ export default function BookingEmergencyCardsScreen() {
     const expiresAt =
       booking === null
         ? null
-        : new Date(new Date(booking.end_at).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
+        : new Date(
+            (booking.end_at === null ? Date.now() : new Date(booking.end_at).getTime()) +
+              7 * 24 * 60 * 60 * 1000
+          ).toISOString();
     void saveBookingEmergencyPets(
       bookingId,
       pets.map((pet) => pet.id),

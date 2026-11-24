@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { bookingTypeLabel, compensationGuidelineSuffix } from '@pfotennetz/shared';
 import {
+  FLEXIBLE_BOOKING_TIME_LABEL,
   groupBookingsByRequest,
   useArchivedBookings,
   useBookings,
@@ -9,7 +11,6 @@ import {
   useOwnProfile,
   type BookingRequestGroup,
 } from '@pfotennetz/supabase';
-import { bookingTypeLabel } from '@pfotennetz/shared';
 import { useRouter } from 'next/navigation';
 import { WebHeader } from '../../components/WebHeader';
 import { formatPetDisplayName } from '../../lib/pets';
@@ -76,19 +77,32 @@ function BookingCard({
       <div className="mt-5 grid gap-3 text-sm text-on-surface-variant sm:grid-cols-3">
         <span>
           <strong className="block text-on-surface">Start</strong>
-          {new Date(booking.start_at).toLocaleString('de-DE')}
+          {booking.start_at === null
+            ? FLEXIBLE_BOOKING_TIME_LABEL
+            : booking.time_mode === 'flexible'
+              ? new Date(booking.start_at).toLocaleDateString('de-DE')
+              : new Date(booking.start_at).toLocaleString('de-DE')}
         </span>
         <span>
           <strong className="block text-on-surface">Ende</strong>
-          {new Date(booking.end_at).toLocaleString('de-DE')}
+          {booking.end_at === null
+            ? 'Abstimmung im Chat'
+            : booking.time_mode === 'flexible'
+              ? new Date(booking.end_at).toLocaleDateString('de-DE')
+              : new Date(booking.end_at).toLocaleString('de-DE')}
         </span>
         <span>
           <strong className="block text-on-surface">Abrechnung</strong>
           {booking.currency === 'KIEZ_HOURS'
-            ? `${booking.price_kiez_hours ?? 0} Std.`
+            ? `${booking.price_kiez_hours ?? 0} Std.${compensationGuidelineSuffix(booking.currency)}`
             : `${((booking.price_eur_cents ?? 0) / 100).toFixed(2).replace('.', ',')} €${booking.currency === 'PER_VISIT' ? ' pro Besuch' : ''}`}
         </span>
       </div>
+      {booking.time_mode === 'flexible' ? (
+        <p className="mt-2 text-xs text-on-surface-variant">
+          Uhrzeit individuell – wird nach der Zusage im Chat abgestimmt.
+        </p>
+      ) : null}
       <p className="mt-4 text-sm font-bold text-primary">Details öffnen →</p>
       {archived ? (
         <p className="mt-2 text-xs text-on-surface-variant">
@@ -137,6 +151,13 @@ export default function BookingsPage() {
             </button>
             <button type="button" className="btn-secondary" onClick={() => router.push('/explore')}>
               Helfer:in finden
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => router.push('/calendar')}
+            >
+              Kalender
             </button>
           </div>
         </div>

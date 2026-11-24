@@ -7,6 +7,7 @@ declare module 'expo-router' {
     '/(tabs)/home': undefined;
     '/(tabs)/explore': undefined;
     '/(tabs)/tracking': undefined;
+    '/(tabs)/calendar': undefined;
     '/(tabs)/profile': undefined;
     '/(auth)/login': undefined;
     '/(auth)/forgot-password': undefined;

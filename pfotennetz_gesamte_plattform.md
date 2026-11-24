@@ -488,6 +488,16 @@ beide haben den Release-Build nicht verhindert.
   - Ein erneutes Speichern unter demselben Namen aktualisiert die Vorlage. Löschen ist direkt in der Auswahlliste möglich.
   - Vorlagen sind privat (`booking_templates`, RLS nur für den/die Eigentümer:in) und nur beim Anlegen neuer Anfragen sichtbar, nicht beim Bearbeiten bestehender Anträge.
 
+#### Individueller Zeitraum — Datumsbereich bleibt, Uhrzeit ist variabel (Mobile & Web)
+
+- **Route:** `/booking/new`
+- **Beschreibung:** Statt fester Uhrzeiten lässt sich beim Anlegen und Bearbeiten einer Anfrage der Zeitmodus `Individuell/variabel` wählen. Der Datumsbereich (von/bis) bleibt in beiden Modi Pflicht.
+- **Komponenten & Features:**
+  - Optionsfeld `Genaue Zeiten` / `Individuell/variabel` oberhalb der Zeitfelder; bei `Genaue Zeiten` erscheinen Beginn und Ende mit Uhrzeit, bei `Individuell/variabel` nur `Von (Datum)` und `Bis (Datum)`.
+  - Variable Anfragen speichern den Datumsbereich als Tagesgrenzen (`time_mode = 'flexible'`, `start_at`/`end_at` von 00:00 bis 23:59 Ortszeit). Sichtbarkeit, Ablauf und Sortierung bleiben dadurch unverändert; die Anfrage läuft mit dem Bis-Datum aus.
+  - Die genaue Uhrzeit wird nach der Zusage im Chat abgestimmt. Detail- und Listenansichten zeigen den Datumsbereich und den Hinweis `Uhrzeit individuell` bzw. `Abstimmung im Chat`.
+  - Die Verfügbarkeitsprüfung (Uhrzeiten) entfällt für variable Anfragen, Umkreis- und Sicherheitsprüfungen bleiben bestehen. Bestehende Anfragen behalten `time_mode = 'fixed'`.
+
 #### Betreuungsanfragen — regionale Freigabe und Adressschutz (Mobile & Web)
 
 - Anbieter:innen und Helfer:innen müssen ihre konkrete Adresse als Pflichtangabe erfassen, um Anfragen zu veröffentlichen bzw. als Helfer:in freigeschaltet und gefunden zu werden. Sie dient der internen Standort- und Umkreisberechnung.

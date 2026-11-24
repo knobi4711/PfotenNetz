@@ -133,9 +133,29 @@ describe('booking mutations', () => {
           p_is_urgent: true,
           p_care_notes: 'Leine mitbringen',
           p_care_location: 'at_owner_home',
+          p_time_mode: 'fixed',
         },
       },
     ]);
+  });
+
+  it('updateBookingRequest stores the flexible date range', async () => {
+    const { client, rpcCalls } = createMutationMock();
+    await updateBookingRequest(client, {
+      bookingId: 'booking-1',
+      type: 'walk',
+      timeMode: 'flexible',
+      startAt: '2026-10-01T00:00:00.000Z',
+      endAt: '2026-10-03T23:59:00.000Z',
+      meetingAddress: 'Park 1',
+      currency: 'EUR',
+      priceEurCents: 1250,
+      careLocation: 'at_owner_home',
+    });
+    const args = rpcCalls[0]?.args as Record<string, unknown> | undefined;
+    expect(args?.p_start_at).toBe('2026-10-01T00:00:00.000Z');
+    expect(args?.p_end_at).toBe('2026-10-03T23:59:00.000Z');
+    expect(args?.p_time_mode).toBe('flexible');
   });
 
   it('rateHelper calls seeker_rate_helper with rating and review', async () => {

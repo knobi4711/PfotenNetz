@@ -36,8 +36,12 @@ import {
 } from '@pfotennetz/supabase';
 import {
   bookingTypeHasSafetyZone,
+  compensationGuidelineSuffix,
+  compensationHint,
+  FLEXIBLE_BOOKING_TIME_LABEL,
   formatCurrency,
   formatDate,
+  formatTimebankBilledDuration,
   formatTimebankHoursMagnitude,
   routes,
 } from '@pfotennetz/shared';
@@ -581,23 +585,34 @@ export default function BookingDetailScreen() {
                 </>
               ) : null}
               <InfoRow
-                label="Start"
-                value={formatDate(booking.start_at, {
-                  day: '2-digit',
-                  month: 'short',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
+                label="Zeitraum"
+                value={
+                  booking.start_at === null || booking.end_at === null
+                    ? FLEXIBLE_BOOKING_TIME_LABEL
+                    : booking.time_mode === 'flexible'
+                      ? `${formatDate(booking.start_at, {
+                          day: '2-digit',
+                          month: 'short',
+                        })} – ${formatDate(booking.end_at, {
+                          day: '2-digit',
+                          month: 'short',
+                        })}`
+                      : `${formatDate(booking.start_at, {
+                          day: '2-digit',
+                          month: 'short',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })} – ${formatDate(booking.end_at, {
+                          day: '2-digit',
+                          month: 'short',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}`
+                }
               />
-              <InfoRow
-                label="Ende"
-                value={formatDate(booking.end_at, {
-                  day: '2-digit',
-                  month: 'short',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              />
+              {booking.time_mode === 'flexible' ? (
+                <InfoRow label="Uhrzeit" value="Individuell – Abstimmung im Chat" />
+              ) : null}
               <InfoRow
                 label="Betreuungsadresse"
                 value={booking.meeting_address ?? 'Wird nach deiner Bestätigung geteilt'}
@@ -613,13 +628,16 @@ export default function BookingDetailScreen() {
               ) : null}
               <InfoRow label="Schlüssel" value={keyHandoffLabel(booking.key_handoff_type)} />
               <InfoRow
-                label="Preis"
+                label="Vergütung"
                 value={
                   booking.currency === 'KIEZ_HOURS'
-                    ? formatTimebankHoursMagnitude(booking.price_kiez_hours)
+                    ? `${formatTimebankHoursMagnitude(booking.price_kiez_hours)}${compensationGuidelineSuffix(booking.currency)}`
                     : `${formatCurrency(booking.price_eur_cents)}${booking.currency === 'PER_VISIT' ? ' pro Besuch' : ''}`
                 }
               />
+              <Text style={[styles.compensationHint, { color: c.onSurfaceVariant }]}>
+                {compensationHint(booking.currency)}
+              </Text>
               {bookingTypeHasSafetyZone(booking.type) ? (
                 <InfoRow
                   label="Sicherheitszone"
@@ -631,7 +649,7 @@ export default function BookingDetailScreen() {
               Number(booking.timebank_credits_earned) > 0 ? (
                 <InfoRow
                   label="Gutgeschrieben"
-                  value={formatTimebankHoursMagnitude(booking.timebank_credits_earned)}
+                  value={formatTimebankBilledDuration(booking.timebank_credits_earned)}
                 />
               ) : null}
               {booking.status === 'completed' &&
@@ -639,7 +657,7 @@ export default function BookingDetailScreen() {
               Number(booking.timebank_credits_spent) > 0 ? (
                 <InfoRow
                   label="Verbraucht"
-                  value={formatTimebankHoursMagnitude(booking.timebank_credits_spent)}
+                  value={formatTimebankBilledDuration(booking.timebank_credits_spent)}
                 />
               ) : null}
             </Card>
@@ -974,6 +992,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   careNotesText: { fontFamily: appFonts.regular, fontSize: 14, lineHeight: 21 },
+  compensationHint: {
+    marginTop: 8,
+    fontFamily: appFonts.regular,
+    fontSize: 13,
+    lineHeight: 20,
+  },
   emergencyPet: { gap: 2, marginBottom: 10 },
   emergencyPetName: { fontFamily: appFonts.bold, fontSize: 14, lineHeight: 20 },
   petPhotoPreview: { alignItems: 'center' },

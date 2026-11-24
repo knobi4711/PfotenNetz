@@ -97,6 +97,13 @@ export type Database = {
             referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
+          {
+            foreignKeyName: 'booking_templates_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'public_profiles';
+            referencedColumns: ['id'];
+          },
         ];
       };
       bookings: {
@@ -112,7 +119,7 @@ export type Database = {
           closed_at: string | null;
           created_at: string;
           currency: Database['public']['Enums']['currency'];
-          end_at: string;
+          end_at: string | null;
           helper_id: string | null;
           id: string;
           is_urgent: boolean;
@@ -136,8 +143,9 @@ export type Database = {
           review_helper: string | null;
           review_seeker: string | null;
           seeker_id: string;
-          start_at: string;
+          start_at: string | null;
           status: Database['public']['Enums']['booking_status'];
+          time_mode: string;
           timebank_credits_earned: number;
           timebank_credits_spent: number;
           tracking_radius_m: number;
@@ -156,7 +164,7 @@ export type Database = {
           closed_at?: string | null;
           created_at?: string;
           currency?: Database['public']['Enums']['currency'];
-          end_at: string;
+          end_at?: string | null;
           helper_id?: string | null;
           id?: string;
           is_urgent?: boolean;
@@ -180,8 +188,9 @@ export type Database = {
           review_helper?: string | null;
           review_seeker?: string | null;
           seeker_id: string;
-          start_at: string;
+          start_at?: string | null;
           status?: Database['public']['Enums']['booking_status'];
+          time_mode?: string;
           timebank_credits_earned?: number;
           timebank_credits_spent?: number;
           tracking_radius_m?: number;
@@ -200,7 +209,7 @@ export type Database = {
           closed_at?: string | null;
           created_at?: string;
           currency?: Database['public']['Enums']['currency'];
-          end_at?: string;
+          end_at?: string | null;
           helper_id?: string | null;
           id?: string;
           is_urgent?: boolean;
@@ -224,8 +233,9 @@ export type Database = {
           review_helper?: string | null;
           review_seeker?: string | null;
           seeker_id?: string;
-          start_at?: string;
+          start_at?: string | null;
           status?: Database['public']['Enums']['booking_status'];
+          time_mode?: string;
           timebank_credits_earned?: number;
           timebank_credits_spent?: number;
           tracking_radius_m?: number;
@@ -278,6 +288,51 @@ export type Database = {
           {
             foreignKeyName: 'bookings_seeker_id_fkey';
             columns: ['seeker_id'];
+            isOneToOne: false;
+            referencedRelation: 'public_profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      calendar_blocks: {
+        Row: {
+          created_at: string;
+          end_at: string;
+          id: string;
+          note: string | null;
+          profile_id: string;
+          start_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          end_at: string;
+          id?: string;
+          note?: string | null;
+          profile_id: string;
+          start_at: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          end_at?: string;
+          id?: string;
+          note?: string | null;
+          profile_id?: string;
+          start_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'calendar_blocks_profile_id_fkey';
+            columns: ['profile_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'calendar_blocks_profile_id_fkey';
+            columns: ['profile_id'];
             isOneToOne: false;
             referencedRelation: 'public_profiles';
             referencedColumns: ['id'];
@@ -772,53 +827,6 @@ export type Database = {
           },
         ];
       };
-      helper_favorites: {
-        Row: {
-          created_at: string;
-          helper_id: string;
-          seeker_id: string;
-        };
-        Insert: {
-          created_at?: string;
-          helper_id: string;
-          seeker_id?: string;
-        };
-        Update: {
-          created_at?: string;
-          helper_id?: string;
-          seeker_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'helper_favorites_helper_id_fkey';
-            columns: ['helper_id'];
-            isOneToOne: false;
-            referencedRelation: 'profiles';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'helper_favorites_helper_id_fkey';
-            columns: ['helper_id'];
-            isOneToOne: false;
-            referencedRelation: 'public_profiles';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'helper_favorites_seeker_id_fkey';
-            columns: ['seeker_id'];
-            isOneToOne: false;
-            referencedRelation: 'profiles';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'helper_favorites_seeker_id_fkey';
-            columns: ['seeker_id'];
-            isOneToOne: false;
-            referencedRelation: 'public_profiles';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
       helper_availabilities: {
         Row: {
           booking_types: string[];
@@ -870,6 +878,53 @@ export type Database = {
           {
             foreignKeyName: 'helper_availabilities_helper_id_fkey';
             columns: ['helper_id'];
+            isOneToOne: false;
+            referencedRelation: 'public_profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      helper_favorites: {
+        Row: {
+          created_at: string;
+          helper_id: string;
+          seeker_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          helper_id: string;
+          seeker_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          helper_id?: string;
+          seeker_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'helper_favorites_helper_id_fkey';
+            columns: ['helper_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'helper_favorites_helper_id_fkey';
+            columns: ['helper_id'];
+            isOneToOne: false;
+            referencedRelation: 'public_profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'helper_favorites_seeker_id_fkey';
+            columns: ['seeker_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'helper_favorites_seeker_id_fkey';
+            columns: ['seeker_id'];
             isOneToOne: false;
             referencedRelation: 'public_profiles';
             referencedColumns: ['id'];
@@ -2093,6 +2148,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      booking_billable_minutes: {
+        Args: { p_booking_id: string };
+        Returns: number;
+      };
       cancel_contact_request: {
         Args: { p_request_id: string };
         Returns: {
@@ -2369,7 +2428,7 @@ export type Database = {
           closed_at: string | null;
           created_at: string;
           currency: Database['public']['Enums']['currency'];
-          end_at: string;
+          end_at: string | null;
           helper_id: string | null;
           id: string;
           is_urgent: boolean;
@@ -2393,8 +2452,9 @@ export type Database = {
           review_helper: string | null;
           review_seeker: string | null;
           seeker_id: string;
-          start_at: string;
+          start_at: string | null;
           status: Database['public']['Enums']['booking_status'];
+          time_mode: string;
           timebank_credits_earned: number;
           timebank_credits_spent: number;
           tracking_radius_m: number;
@@ -2426,7 +2486,7 @@ export type Database = {
           closed_at: string | null;
           created_at: string;
           currency: Database['public']['Enums']['currency'];
-          end_at: string;
+          end_at: string | null;
           helper_id: string | null;
           id: string;
           is_urgent: boolean;
@@ -2450,8 +2510,9 @@ export type Database = {
           review_helper: string | null;
           review_seeker: string | null;
           seeker_id: string;
-          start_at: string;
+          start_at: string | null;
           status: Database['public']['Enums']['booking_status'];
+          time_mode: string;
           timebank_credits_earned: number;
           timebank_credits_spent: number;
           tracking_radius_m: number;
@@ -2491,7 +2552,7 @@ export type Database = {
               closed_at: string | null;
               created_at: string;
               currency: Database['public']['Enums']['currency'];
-              end_at: string;
+              end_at: string | null;
               helper_id: string | null;
               id: string;
               is_urgent: boolean;
@@ -2515,8 +2576,9 @@ export type Database = {
               review_helper: string | null;
               review_seeker: string | null;
               seeker_id: string;
-              start_at: string;
+              start_at: string | null;
               status: Database['public']['Enums']['booking_status'];
+              time_mode: string;
               timebank_credits_earned: number;
               timebank_credits_spent: number;
               tracking_radius_m: number;
@@ -2544,7 +2606,7 @@ export type Database = {
               closed_at: string | null;
               created_at: string;
               currency: Database['public']['Enums']['currency'];
-              end_at: string;
+              end_at: string | null;
               helper_id: string | null;
               id: string;
               is_urgent: boolean;
@@ -2568,8 +2630,9 @@ export type Database = {
               review_helper: string | null;
               review_seeker: string | null;
               seeker_id: string;
-              start_at: string;
+              start_at: string | null;
               status: Database['public']['Enums']['booking_status'];
+              time_mode: string;
               timebank_credits_earned: number;
               timebank_credits_spent: number;
               tracking_radius_m: number;
@@ -2597,7 +2660,7 @@ export type Database = {
           closed_at: string | null;
           created_at: string;
           currency: Database['public']['Enums']['currency'];
-          end_at: string;
+          end_at: string | null;
           helper_id: string | null;
           id: string;
           is_urgent: boolean;
@@ -2621,8 +2684,9 @@ export type Database = {
           review_helper: string | null;
           review_seeker: string | null;
           seeker_id: string;
-          start_at: string;
+          start_at: string | null;
           status: Database['public']['Enums']['booking_status'];
+          time_mode: string;
           timebank_credits_earned: number;
           timebank_credits_spent: number;
           tracking_radius_m: number;
@@ -2657,7 +2721,7 @@ export type Database = {
           closed_at: string | null;
           created_at: string;
           currency: Database['public']['Enums']['currency'];
-          end_at: string;
+          end_at: string | null;
           helper_id: string | null;
           id: string;
           is_urgent: boolean;
@@ -2681,8 +2745,9 @@ export type Database = {
           review_helper: string | null;
           review_seeker: string | null;
           seeker_id: string;
-          start_at: string;
+          start_at: string | null;
           status: Database['public']['Enums']['booking_status'];
+          time_mode: string;
           timebank_credits_earned: number;
           timebank_credits_spent: number;
           tracking_radius_m: number;
@@ -2764,6 +2829,10 @@ export type Database = {
       };
       postgis_version: { Args: never; Returns: string };
       postgis_wagyu_version: { Args: never; Returns: string };
+      profile_accepts_contact_requests: {
+        Args: { p_profile_id: string };
+        Returns: boolean;
+      };
       record_hazard_sighting: {
         Args: {
           p_description?: string;
@@ -2828,7 +2897,7 @@ export type Database = {
           closed_at: string | null;
           created_at: string;
           currency: Database['public']['Enums']['currency'];
-          end_at: string;
+          end_at: string | null;
           helper_id: string | null;
           id: string;
           is_urgent: boolean;
@@ -2852,8 +2921,9 @@ export type Database = {
           review_helper: string | null;
           review_seeker: string | null;
           seeker_id: string;
-          start_at: string;
+          start_at: string | null;
           status: Database['public']['Enums']['booking_status'];
+          time_mode: string;
           timebank_credits_earned: number;
           timebank_credits_spent: number;
           tracking_radius_m: number;
@@ -2881,7 +2951,7 @@ export type Database = {
           closed_at: string | null;
           created_at: string;
           currency: Database['public']['Enums']['currency'];
-          end_at: string;
+          end_at: string | null;
           helper_id: string | null;
           id: string;
           is_urgent: boolean;
@@ -2905,8 +2975,9 @@ export type Database = {
           review_helper: string | null;
           review_seeker: string | null;
           seeker_id: string;
-          start_at: string;
+          start_at: string | null;
           status: Database['public']['Enums']['booking_status'];
+          time_mode: string;
           timebank_credits_earned: number;
           timebank_credits_spent: number;
           tracking_radius_m: number;
@@ -2942,7 +3013,7 @@ export type Database = {
               closed_at: string | null;
               created_at: string;
               currency: Database['public']['Enums']['currency'];
-              end_at: string;
+              end_at: string | null;
               helper_id: string | null;
               id: string;
               is_urgent: boolean;
@@ -2966,8 +3037,9 @@ export type Database = {
               review_helper: string | null;
               review_seeker: string | null;
               seeker_id: string;
-              start_at: string;
+              start_at: string | null;
               status: Database['public']['Enums']['booking_status'];
+              time_mode: string;
               timebank_credits_earned: number;
               timebank_credits_spent: number;
               tracking_radius_m: number;
@@ -2995,7 +3067,7 @@ export type Database = {
               closed_at: string | null;
               created_at: string;
               currency: Database['public']['Enums']['currency'];
-              end_at: string;
+              end_at: string | null;
               helper_id: string | null;
               id: string;
               is_urgent: boolean;
@@ -3019,8 +3091,9 @@ export type Database = {
               review_helper: string | null;
               review_seeker: string | null;
               seeker_id: string;
-              start_at: string;
+              start_at: string | null;
               status: Database['public']['Enums']['booking_status'];
+              time_mode: string;
               timebank_credits_earned: number;
               timebank_credits_spent: number;
               tracking_radius_m: number;
@@ -3048,7 +3121,7 @@ export type Database = {
           closed_at: string | null;
           created_at: string;
           currency: Database['public']['Enums']['currency'];
-          end_at: string;
+          end_at: string | null;
           helper_id: string | null;
           id: string;
           is_urgent: boolean;
@@ -3072,8 +3145,9 @@ export type Database = {
           review_helper: string | null;
           review_seeker: string | null;
           seeker_id: string;
-          start_at: string;
+          start_at: string | null;
           status: Database['public']['Enums']['booking_status'];
+          time_mode: string;
           timebank_credits_earned: number;
           timebank_credits_spent: number;
           tracking_radius_m: number;
@@ -3099,6 +3173,7 @@ export type Database = {
           p_price_eur_cents: number;
           p_price_kiez_hours: number;
           p_start_at: string;
+          p_time_mode?: string;
           p_type: Database['public']['Enums']['booking_type'];
         };
         Returns: {
@@ -3113,7 +3188,7 @@ export type Database = {
           closed_at: string | null;
           created_at: string;
           currency: Database['public']['Enums']['currency'];
-          end_at: string;
+          end_at: string | null;
           helper_id: string | null;
           id: string;
           is_urgent: boolean;
@@ -3137,8 +3212,9 @@ export type Database = {
           review_helper: string | null;
           review_seeker: string | null;
           seeker_id: string;
-          start_at: string;
+          start_at: string | null;
           status: Database['public']['Enums']['booking_status'];
+          time_mode: string;
           timebank_credits_earned: number;
           timebank_credits_spent: number;
           tracking_radius_m: number;
@@ -3800,7 +3876,7 @@ export type Database = {
         | 'cancelled'
         | 'disputed'
         | 'awaiting_seeker';
-      booking_type: 'walk' | 'feeding' | 'play' | 'vacation' | 'daycare' | 'ride';
+      booking_type: 'walk' | 'feeding' | 'vacation' | 'daycare' | 'ride' | 'play';
       currency: 'EUR' | 'KIEZ_HOURS' | 'PER_VISIT';
       event_type: 'group_walk' | 'playdate' | 'meetup' | 'swap_meet' | 'training' | 'other';
       hazard_severity: 'low' | 'medium' | 'high' | 'critical';
@@ -3973,7 +4049,7 @@ export const Constants = {
         'disputed',
         'awaiting_seeker',
       ],
-      booking_type: ['walk', 'feeding', 'play', 'vacation', 'daycare', 'ride'],
+      booking_type: ['walk', 'feeding', 'vacation', 'daycare', 'ride', 'play'],
       currency: ['EUR', 'KIEZ_HOURS', 'PER_VISIT'],
       event_type: ['group_walk', 'playdate', 'meetup', 'swap_meet', 'training', 'other'],
       hazard_severity: ['low', 'medium', 'high', 'critical'],

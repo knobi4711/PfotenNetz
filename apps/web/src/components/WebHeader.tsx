@@ -109,7 +109,8 @@ export function WebHeader({
   const navigation = [
     ['Nachbarschaftskarte', '/explore'],
     ['Gefahrenradar', '/hazard/radar'],
-    ['Betreuung & Tracking', '/tracking'],
+    ['Betreuung', '/tracking'],
+    ['Kalender', '/calendar'],
     ['Community', '/community'],
     ['Mein Profil', '/profile'],
   ] as const;

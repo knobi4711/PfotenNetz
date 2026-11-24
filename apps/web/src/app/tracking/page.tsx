@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  FLEXIBLE_BOOKING_TIME_LABEL,
   useActiveTrackingSessions,
   groupBookingsByRequest,
   useBookings,
@@ -14,6 +15,7 @@ import { LiveTrackingMap } from '../../components/LiveTrackingMap';
 import { WebHeader } from '../../components/WebHeader';
 
 function progress(booking: BookingWithRelations): number {
+  if (booking.start_at === null || booking.end_at === null) return 0;
   const start = new Date(booking.start_at).getTime();
   const end = new Date(booking.end_at).getTime();
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 0;
@@ -170,7 +172,11 @@ export default function TrackingPage() {
                             .join(', ')}
                         </p>
                         <p className="mt-1 text-sm text-on-surface-variant">
-                          {new Date(request.primary.start_at).toLocaleString('de-DE')}
+                          {request.primary.start_at === null
+                            ? FLEXIBLE_BOOKING_TIME_LABEL
+                            : request.primary.time_mode === 'flexible'
+                              ? `${new Date(request.primary.start_at).toLocaleDateString('de-DE')} · Uhrzeit individuell`
+                              : new Date(request.primary.start_at).toLocaleString('de-DE')}
                         </p>
                       </button>
                     ))}

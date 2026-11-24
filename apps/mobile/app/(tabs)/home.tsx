@@ -19,6 +19,7 @@ import {
   type BookingWithRelations,
 } from '@pfotennetz/supabase';
 import {
+  FLEXIBLE_BOOKING_TIME_LABEL,
   formatDate,
   formatTimebankHours,
   formatTimebankHoursMagnitude,
@@ -103,12 +104,19 @@ function HighlightCard({
               {petNames?.join(', ') ?? booking.pet?.name ?? 'deinem Tier'}
             </Text>
             <Text style={[styles.rowSub, { color: c.onSurfaceVariant }]}>
-              {formatDate(booking.start_at, {
-                day: '2-digit',
-                month: 'short',
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
+              {booking.start_at === null
+                ? FLEXIBLE_BOOKING_TIME_LABEL
+                : booking.time_mode === 'flexible'
+                  ? `${formatDate(booking.start_at, {
+                      day: '2-digit',
+                      month: 'short',
+                    })} · Uhrzeit individuell`
+                  : formatDate(booking.start_at, {
+                      day: '2-digit',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
             </Text>
           </View>
           <MaterialCommunityIcons name="chevron-right" size={22} color={c.outline} />
@@ -156,12 +164,19 @@ function PreviewRow({
           {bookingTypeLabels[booking.type]} · {petNames?.join(', ') ?? booking.pet?.name ?? '–'}
         </Text>
         <Text style={[styles.rowSub, { color: c.onSurfaceVariant }]}>
-          {formatDate(booking.start_at, {
-            day: '2-digit',
-            month: 'short',
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
+          {booking.start_at === null
+            ? FLEXIBLE_BOOKING_TIME_LABEL
+            : booking.time_mode === 'flexible'
+              ? `${formatDate(booking.start_at, {
+                  day: '2-digit',
+                  month: 'short',
+                })} · Uhrzeit individuell`
+              : formatDate(booking.start_at, {
+                  day: '2-digit',
+                  month: 'short',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
         </Text>
       </View>
       <StatusBadge status={booking.status} />
@@ -365,14 +380,25 @@ export default function HomeScreen() {
           <>
             <View style={styles.sectionHeading}>
               <SectionTitle>Aktuelle Betreuungen</SectionTitle>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  router.push('/(tabs)/tracking');
-                }}
-              >
-                <Text style={[styles.sectionLink, { color: c.primary }]}>Alle anzeigen</Text>
-              </Pressable>
+              <View style={styles.sectionLinks}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Betreuungskalender öffnen"
+                  onPress={() => {
+                    router.push('/(tabs)/calendar');
+                  }}
+                >
+                  <Text style={[styles.sectionLink, { color: c.primary }]}>Kalender</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    router.push('/(tabs)/tracking');
+                  }}
+                >
+                  <Text style={[styles.sectionLink, { color: c.primary }]}>Alle anzeigen</Text>
+                </Pressable>
+              </View>
             </View>
             {bookingsQuery.isPending ? (
               <Card>
@@ -674,6 +700,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 4,
   },
+  sectionLinks: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   sectionLink: { fontFamily: appFonts.bold, fontSize: 12, lineHeight: 18 },
   balanceHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   balanceIcon: {

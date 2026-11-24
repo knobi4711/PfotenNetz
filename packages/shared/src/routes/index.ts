@@ -3,6 +3,7 @@ export const routes = {
   home: '/(tabs)/home' as const,
   explore: '/(tabs)/explore' as const,
   tracking: '/(tabs)/tracking' as const,
+  calendar: '/(tabs)/calendar' as const,
   profile: '/(tabs)/profile' as const,
 
   // Auth

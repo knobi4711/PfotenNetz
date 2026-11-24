@@ -84,6 +84,60 @@ describe('booking creation', () => {
     expect(validateCreateBooking(validInput)).toBeNull();
   });
 
+  it('accepts flexible requests with a date range', () => {
+    expect(
+      validateCreateBooking({
+        type: 'walk',
+        petIds: ['pet-1'],
+        timeMode: 'flexible',
+        startAt: '2026-10-01T00:00:00.000Z',
+        endAt: '2026-10-03T23:59:00.000Z',
+        currency: 'KIEZ_HOURS',
+        priceKiezHours: 2,
+      })
+    ).toBeNull();
+    expect(
+      validateCreateBooking({
+        type: 'walk',
+        petIds: ['pet-1'],
+        timeMode: 'flexible',
+        currency: 'KIEZ_HOURS',
+        priceKiezHours: 2,
+      })
+    ).not.toBeNull();
+    expect(
+      validateCreateBooking({
+        ...validInput,
+        timeMode: 'flexible',
+        startAt: '2026-10-03T00:00:00.000Z',
+        endAt: '2026-10-01T23:59:00.000Z',
+      })
+    ).not.toBeNull();
+  });
+
+  it('stores flexible requests with their date range and time mode', async () => {
+    const { client, inserts } = clientWithStubs({
+      userId: 'user-1',
+      pet: { id: 'pet-1', owner_id: 'user-1', is_active: true, species: 'dog' },
+      booking: { id: 'booking-1', status: 'requested' },
+    });
+
+    await createBooking(client, {
+      type: 'walk',
+      petIds: ['pet-1'],
+      timeMode: 'flexible',
+      startAt: '2026-10-01T00:00:00.000Z',
+      endAt: '2026-10-03T23:59:00.000Z',
+      currency: 'KIEZ_HOURS',
+      priceKiezHours: 2,
+    });
+
+    const values = inserts[0]?.values as Record<string, unknown>;
+    expect(values['time_mode']).toBe('flexible');
+    expect(values['start_at']).toBe('2026-10-01T00:00:00.000Z');
+    expect(values['end_at']).toBe('2026-10-03T23:59:00.000Z');
+  });
+
   it('requires a positive EUR price for EUR bookings', () => {
     expect(validateCreateBooking({ ...validInput, currency: 'EUR', priceEur: 0 })).not.toBeNull();
     expect(validateCreateBooking({ ...validInput, currency: 'EUR', priceEur: 12.5 })).toBeNull();

@@ -5,6 +5,7 @@ import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
+  BOOKING_TIME_MODE_LABELS,
   BOOKING_TYPES,
   DEFAULT_TRACKING_RADIUS_M,
   TRACKING_RADIUS_OPTIONS,
@@ -24,10 +25,15 @@ import {
   validateBookingTemplateName,
   type BookingCurrency,
   type BookingTemplate,
+  type BookingTimeMode,
   type BookingType,
   type CareLocation,
 } from '@pfotennetz/supabase';
-import { bookingTypeHasSafetyZone, maxDistanceForBookingType } from '@pfotennetz/shared';
+import {
+  bookingTypeHasSafetyZone,
+  compensationHint,
+  maxDistanceForBookingType,
+} from '@pfotennetz/shared';
 import { bookingTypeLabels } from '../../lib/booking';
 import {
   parseGermanDateTime,
@@ -127,6 +133,7 @@ export default function NewBookingScreen() {
   const [petIds, setPetIds] = useState<string[]>([]);
   const [bookingType, setBookingType] = useState<BookingType>('walk');
   const [careLocation, setCareLocation] = useState<CareLocation>('at_owner_home');
+  const [timeMode, setTimeMode] = useState<BookingTimeMode>('fixed');
   const [startDate, setStartDate] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -153,10 +160,15 @@ export default function NewBookingScreen() {
     setPetIds(grouped.map((item) => item.pet_id));
     setBookingType(booking.type);
     setCareLocation(booking.care_location);
-    setStartDate(formatDateInput(new Date(booking.start_at)));
-    setStartTime(formatTimeInput(new Date(booking.start_at)));
-    setEndDate(formatDateInput(new Date(booking.end_at)));
-    setEndTime(formatTimeInput(new Date(booking.end_at)));
+    setTimeMode(booking.time_mode === 'flexible' ? 'flexible' : 'fixed');
+    if (booking.start_at !== null) {
+      setStartDate(formatDateInput(new Date(booking.start_at)));
+      setStartTime(formatTimeInput(new Date(booking.start_at)));
+    }
+    if (booking.end_at !== null) {
+      setEndDate(formatDateInput(new Date(booking.end_at)));
+      setEndTime(formatTimeInput(new Date(booking.end_at)));
+    }
     setCurrency(booking.currency);
     setPrice(
       booking.currency === 'KIEZ_HOURS'
@@ -303,14 +315,28 @@ export default function NewBookingScreen() {
       setFormHint('Bitte gib eine Sicherheitszone zwischen 100 m und 10 km an.');
       return;
     }
-    const startAt = parseGermanDateTime(startDate, startTime);
-    const endAt = parseGermanDateTime(endDate, endTime);
-    if (startAt === null || endAt === null) {
-      setFormHint('Bitte gib Start und Ende als TT.MM.JJJJ und HH:MM an.');
+    const startAt =
+      timeMode === 'fixed'
+        ? parseGermanDateTime(startDate, startTime)
+        : parseGermanDateTime(startDate, '00:00');
+    const endAt =
+      timeMode === 'fixed'
+        ? parseGermanDateTime(endDate, endTime)
+        : parseGermanDateTime(endDate, '23:59');
+    if (timeMode === 'fixed') {
+      if (startAt === null || endAt === null) {
+        setFormHint('Bitte gib Start und Ende als TT.MM.JJJJ und HH:MM an.');
+        return;
+      }
+      if (new Date(endAt).getTime() <= new Date(startAt).getTime()) {
+        setFormHint('Das Ende muss nach dem Beginn liegen.');
+        return;
+      }
+    } else if (startAt === null || endAt === null) {
+      setFormHint('Bitte gib Von- und Bis-Datum als TT.MM.JJJJ an.');
       return;
-    }
-    if (new Date(endAt).getTime() <= new Date(startAt).getTime()) {
-      setFormHint('Das Ende muss nach dem Beginn liegen.');
+    } else if (new Date(endAt).getTime() < new Date(startAt).getTime()) {
+      setFormHint('Das Bis-Datum darf nicht vor dem Von-Datum liegen.');
       return;
     }
     const normalizedPrice = price.trim().replace(',', '.');
@@ -330,16 +356,18 @@ export default function NewBookingScreen() {
 
     setFormHint(null);
     if (helper !== null) {
-      const covered = isBookingCoveredByAvailabilities(helper.slots, {
-        startAt,
-        endAt,
-        type: bookingType,
-      });
-      if (!covered) {
-        setFormHint(
-          'Der gewählte Zeitraum liegt außerhalb der Verfügbarkeit dieses Helpers. Passe Zeit oder Leistung an – oder sende die Anfrage ohne Helper.'
-        );
-        return;
+      if (timeMode === 'fixed' && startAt !== null && endAt !== null) {
+        const covered = isBookingCoveredByAvailabilities(helper.slots, {
+          startAt,
+          endAt,
+          type: bookingType,
+        });
+        if (!covered) {
+          setFormHint(
+            'Der gewählte Zeitraum liegt außerhalb der Verfügbarkeit dieses Helpers. Passe Zeit oder Leistung an – oder sende die Anfrage ohne Helper.'
+          );
+          return;
+        }
       }
 
       const maxDistanceKm = maxDistanceForBookingType(helper.slots, bookingType);
@@ -360,6 +388,7 @@ export default function NewBookingScreen() {
         {
           bookingId,
           type: bookingType,
+          timeMode,
           startAt,
           endAt,
           meetingAddress: meetingAddress.trim() === '' ? null : meetingAddress.trim(),
@@ -382,6 +411,7 @@ export default function NewBookingScreen() {
       {
         type: bookingType,
         petIds,
+        timeMode,
         startAt,
         endAt,
         meetingAddress: meetingAddress.trim() === '' ? null : meetingAddress.trim(),
@@ -672,9 +702,37 @@ export default function NewBookingScreen() {
 
         <Card>
           <SectionTitle>Zeitraum</SectionTitle>
+          <Text style={[styles.helperMeta, { color: c.onSurfaceVariant }]}>
+            Wähle feste Uhrzeiten oder lass nur die Uhrzeit individuell/variabel abstimmen – der
+            Datumsbereich bleibt in beiden Fällen bestehen.
+          </Text>
+          <View style={[styles.chipRow, styles.chipRowSpaced]}>
+            {(['fixed', 'flexible'] as const).map((mode) => {
+              const selected = timeMode === mode;
+              return (
+                <Pressable
+                  key={mode}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  disabled={pending}
+                  onPress={() => setTimeMode(mode)}
+                  style={[
+                    styles.chip,
+                    { backgroundColor: selected ? c.primary : c.surfaceContainerHigh },
+                  ]}
+                >
+                  <Text style={[styles.chipText, { color: selected ? c.onPrimary : c.onSurface }]}>
+                    {BOOKING_TIME_MODE_LABELS[mode]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
           <View style={styles.twoColumns}>
             <View style={styles.column}>
-              <Text style={[styles.label, { color: c.onSurface }]}>Start-Datum</Text>
+              <Text style={[styles.label, { color: c.onSurface }]}>
+                {timeMode === 'fixed' ? 'Start-Datum' : 'Datum von'}
+              </Text>
               <Pressable
                 accessibilityLabel="Start-Datum auswählen"
                 accessibilityRole="button"
@@ -705,34 +763,38 @@ export default function NewBookingScreen() {
                 />
               ) : null}
             </View>
-            <View style={styles.column}>
-              <Text style={[styles.label, { color: c.onSurface }]}>Uhrzeit</Text>
-              <TextInput
-                accessibilityLabel="Start-Uhrzeit"
-                accessibilityHint="Format Stunde und Minute, zum Beispiel 09:30"
-                editable={!pending}
-                keyboardType="number-pad"
-                maxLength={5}
-                onBlur={() => setStartTime((current) => completeTimeEntry(current))}
-                onChangeText={(text) => setStartTime(formatTimeEntry(text))}
-                placeholder="HH:MM"
-                placeholderTextColor={c.placeholder}
-                style={[
-                  styles.input,
-                  styles.centeredText,
-                  {
-                    backgroundColor: c.surfaceContainerLow,
-                    borderColor: c.outlineVariant,
-                    color: c.onSurface,
-                  },
-                ]}
-                value={startTime}
-              />
-            </View>
+            {timeMode === 'fixed' ? (
+              <View style={styles.column}>
+                <Text style={[styles.label, { color: c.onSurface }]}>Uhrzeit</Text>
+                <TextInput
+                  accessibilityLabel="Start-Uhrzeit"
+                  accessibilityHint="Format Stunde und Minute, zum Beispiel 09:30"
+                  editable={!pending}
+                  keyboardType="number-pad"
+                  maxLength={5}
+                  onBlur={() => setStartTime((current) => completeTimeEntry(current))}
+                  onChangeText={(text) => setStartTime(formatTimeEntry(text))}
+                  placeholder="HH:MM"
+                  placeholderTextColor={c.placeholder}
+                  style={[
+                    styles.input,
+                    styles.centeredText,
+                    {
+                      backgroundColor: c.surfaceContainerLow,
+                      borderColor: c.outlineVariant,
+                      color: c.onSurface,
+                    },
+                  ]}
+                  value={startTime}
+                />
+              </View>
+            ) : null}
           </View>
           <View style={styles.twoColumns}>
             <View style={styles.column}>
-              <Text style={[styles.label, { color: c.onSurface }]}>End-Datum</Text>
+              <Text style={[styles.label, { color: c.onSurface }]}>
+                {timeMode === 'fixed' ? 'End-Datum' : 'Datum bis'}
+              </Text>
               <Pressable
                 accessibilityLabel="End-Datum auswählen"
                 accessibilityRole="button"
@@ -761,31 +823,41 @@ export default function NewBookingScreen() {
                 />
               ) : null}
             </View>
-            <View style={styles.column}>
-              <Text style={[styles.label, { color: c.onSurface }]}>Uhrzeit</Text>
-              <TextInput
-                accessibilityLabel="End-Uhrzeit"
-                accessibilityHint="Format Stunde und Minute, zum Beispiel 17:00"
-                editable={!pending}
-                keyboardType="number-pad"
-                maxLength={5}
-                onBlur={() => setEndTime((current) => completeTimeEntry(current))}
-                onChangeText={(text) => setEndTime(formatTimeEntry(text))}
-                placeholder="HH:MM"
-                placeholderTextColor={c.placeholder}
-                style={[
-                  styles.input,
-                  styles.centeredText,
-                  {
-                    backgroundColor: c.surfaceContainerLow,
-                    borderColor: c.outlineVariant,
-                    color: c.onSurface,
-                  },
-                ]}
-                value={endTime}
-              />
-            </View>
+            {timeMode === 'fixed' ? (
+              <View style={styles.column}>
+                <Text style={[styles.label, { color: c.onSurface }]}>Uhrzeit</Text>
+                <TextInput
+                  accessibilityLabel="End-Uhrzeit"
+                  accessibilityHint="Format Stunde und Minute, zum Beispiel 17:00"
+                  editable={!pending}
+                  keyboardType="number-pad"
+                  maxLength={5}
+                  onBlur={() => setEndTime((current) => completeTimeEntry(current))}
+                  onChangeText={(text) => setEndTime(formatTimeEntry(text))}
+                  placeholder="HH:MM"
+                  placeholderTextColor={c.placeholder}
+                  style={[
+                    styles.input,
+                    styles.centeredText,
+                    {
+                      backgroundColor: c.surfaceContainerLow,
+                      borderColor: c.outlineVariant,
+                      color: c.onSurface,
+                    },
+                  ]}
+                  value={endTime}
+                />
+              </View>
+            ) : null}
           </View>
+          {timeMode === 'flexible' ? (
+            <View style={[styles.flexNotice, { backgroundColor: c.surfaceContainerHigh }]}>
+              <Text style={[styles.noticeText, { color: c.onSurfaceVariant }]}>
+                Die genaue Uhrzeit stimmt ihr nach der Zusage gemeinsam im Chat ab. Die Anfrage
+                bleibt bis zum Bis-Datum sichtbar.
+              </Text>
+            </View>
+          ) : null}
         </Card>
 
         <Card>
@@ -822,7 +894,7 @@ export default function NewBookingScreen() {
               ? 'Preis in €'
               : currency === 'PER_VISIT'
                 ? 'Preis pro Besuch in €'
-                : 'Stunden (0 = Gefallen ohne Abrechnung)'}
+                : 'Stunden als Richtwert (0 = Gefallen ohne Abrechnung)'}
           </Text>
           <TextInput
             accessibilityLabel={currency === 'KIEZ_HOURS' ? 'Anzahl Stunden' : 'Preis in Euro'}
@@ -843,6 +915,11 @@ export default function NewBookingScreen() {
             ]}
             value={price}
           />
+          <View style={[styles.flexNotice, { backgroundColor: c.surfaceContainerHigh }]}>
+            <Text style={[styles.noticeText, { color: c.onSurfaceVariant }]}>
+              {compensationHint(currency)}
+            </Text>
+          </View>
         </Card>
 
         <Card>
@@ -1126,4 +1203,5 @@ const styles = StyleSheet.create({
   templateSaveButton: { marginTop: 12 },
   twoColumns: { flexDirection: 'row', gap: 12 },
   column: { flex: 1 },
+  flexNotice: { borderRadius: 16, padding: 14, marginTop: 12 },
 });

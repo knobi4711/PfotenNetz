@@ -21,6 +21,8 @@ import {
   type Notification,
 } from '@pfotennetz/supabase';
 import {
+  FLEXIBLE_BOOKING_TIME_LABEL,
+  compensationGuidelineSuffix,
   formatCurrency,
   formatDate,
   formatTimebankHoursMagnitude,
@@ -43,7 +45,7 @@ import {
 
 function priceLabel(booking: BookingWithRelations): string {
   if (booking.currency === 'KIEZ_HOURS') {
-    return formatTimebankHoursMagnitude(Number(booking.price_kiez_hours));
+    return `${formatTimebankHoursMagnitude(Number(booking.price_kiez_hours))}${compensationGuidelineSuffix(booking.currency)}`;
   }
   return `${formatCurrency(booking.price_eur_cents)}${booking.currency === 'PER_VISIT' ? ' pro Besuch' : ''}`;
 }
@@ -92,12 +94,19 @@ function BookingRow({
           {request.bookings.length > 1 ? ` · ${request.bookings.length} Tiere` : ''}
         </Text>
         <Text style={[styles.rowSub, { color: c.onSurfaceVariant }]}>
-          {formatDate(booking.start_at, {
-            day: '2-digit',
-            month: 'short',
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
+          {booking.start_at === null
+            ? FLEXIBLE_BOOKING_TIME_LABEL
+            : booking.time_mode === 'flexible'
+              ? `${formatDate(booking.start_at, {
+                  day: '2-digit',
+                  month: 'short',
+                })} · Uhrzeit individuell`
+              : formatDate(booking.start_at, {
+                  day: '2-digit',
+                  month: 'short',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
           {role !== null ? ` · ${role}` : ''}
         </Text>
         {showAdminBadge ? (

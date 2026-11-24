@@ -63,6 +63,15 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="calendar"
+        options={{
+          title: 'Kalender',
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="calendar-blank" color={color} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="tracking"
         options={{
           title: 'Anfragen',

@@ -49,6 +49,19 @@ export function bookingTypeHasSafetyZone(type: (typeof BOOKING_TYPES)[number]): 
   return (SAFETY_ZONE_BOOKING_TYPES as readonly string[]).includes(type);
 }
 
+/**
+ * Zeitmodus einer Betreuungsanfrage: fester Zeitraum mit Beginn und Ende oder
+ * individuell/variabel, also ohne feste Uhrzeiten, die im Chat abgestimmt werden.
+ */
+export const BOOKING_TIME_MODES = ['fixed', 'flexible'] as const;
+export type BookingTimeMode = (typeof BOOKING_TIME_MODES)[number];
+export const BOOKING_TIME_MODE_LABELS: Record<BookingTimeMode, string> = {
+  fixed: 'Genaue Zeiten',
+  flexible: 'Individuell/variabel',
+};
+/** Kurzlabel für Anfragen ohne festen Zeitraum (Listen und Detailansichten). */
+export const FLEXIBLE_BOOKING_TIME_LABEL = BOOKING_TIME_MODE_LABELS.flexible;
+
 export const BOOKING_STATUSES = [
   'requested',
   'confirmed',

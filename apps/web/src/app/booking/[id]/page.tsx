@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import {
+  FLEXIBLE_BOOKING_TIME_LABEL,
   formatTrackingRadius,
   useAcceptBooking,
   useBooking,
@@ -20,7 +21,13 @@ import {
   useStartBooking,
   type BookingRatingInput,
 } from '@pfotennetz/supabase';
-import { bookingTypeHasSafetyZone, bookingTypeLabel } from '@pfotennetz/shared';
+import {
+  bookingTypeHasSafetyZone,
+  bookingTypeLabel,
+  compensationGuidelineSuffix,
+  compensationHint,
+  formatCurrency,
+} from '@pfotennetz/shared';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { WebHeader } from '../../../components/WebHeader';
@@ -287,13 +294,38 @@ export default function BookingDetailPage() {
                     label={groupedPetNames.length > 1 ? 'Tiere' : 'Tier'}
                     value={groupedPetNames.join(', ') || '–'}
                   />
-                  <Row label="Start" value={new Date(value.start_at).toLocaleString('de-DE')} />
-                  <Row label="Ende" value={new Date(value.end_at).toLocaleString('de-DE')} />
+                  <Row
+                    label="Zeitraum"
+                    value={
+                      value.start_at === null || value.end_at === null
+                        ? FLEXIBLE_BOOKING_TIME_LABEL
+                        : value.time_mode === 'flexible'
+                          ? `${new Date(value.start_at).toLocaleDateString('de-DE')} – ${new Date(
+                              value.end_at
+                            ).toLocaleDateString('de-DE')}`
+                          : `${new Date(value.start_at).toLocaleString('de-DE')} – ${new Date(
+                              value.end_at
+                            ).toLocaleString('de-DE')}`
+                    }
+                  />
+                  {value.time_mode === 'flexible' ? (
+                    <Row label="Uhrzeit" value="Individuell – Abstimmung im Chat" />
+                  ) : null}
                   <Row
                     label="Betreuungsadresse"
                     value={value.meeting_address ?? 'Wird nach deiner Bestätigung geteilt'}
                   />
                   <Row label="Dringend" value={value.is_urgent ? 'Ja' : 'Nein'} />
+                  <Row
+                    label="Vergütung"
+                    value={
+                      value.currency === 'KIEZ_HOURS'
+                        ? `${Number(value.price_kiez_hours).toLocaleString('de-DE', {
+                            maximumFractionDigits: 2,
+                          })} h${compensationGuidelineSuffix(value.currency)}`
+                        : `${formatCurrency(value.price_eur_cents)}${value.currency === 'PER_VISIT' ? ' pro Besuch' : ''}`
+                    }
+                  />
                   {bookingTypeHasSafetyZone(value.type) ? (
                     <Row
                       label="Sicherheitszone"
@@ -320,6 +352,9 @@ export default function BookingDetailPage() {
                     </>
                   ) : null}
                 </dl>
+                <p className="mt-4 rounded-xl bg-surface-container p-4 text-sm leading-6 text-on-surface-variant">
+                  {compensationHint(value.currency)}
+                </p>
               </section>
               <section className="card p-7">
                 <h2 className="text-xl font-extrabold">Nächster Schritt</h2>

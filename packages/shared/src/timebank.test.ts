@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { timebankTransactionDescription } from './timebank';
+import {
+  formatTimebankBilledDuration,
+  timebankBilledMinutes,
+  timebankTransactionDescription,
+} from './timebank';
 
 describe('timebankTransactionDescription', () => {
   it('prefers the readable booking number from metadata', () => {
@@ -46,5 +50,27 @@ describe('timebankTransactionDescription', () => {
         description: 'Kulanzgutschrift',
       })
     ).toBe('Kulanzgutschrift');
+  });
+});
+
+describe('timebankBilledMinutes', () => {
+  it('maps ledger hours back onto the five-minute grid', () => {
+    expect(timebankBilledMinutes(0.08)).toBe(5);
+    expect(timebankBilledMinutes(0.42)).toBe(25);
+    expect(timebankBilledMinutes(1.42)).toBe(85);
+    expect(timebankBilledMinutes(2)).toBe(120);
+    expect(timebankBilledMinutes(0)).toBe(0);
+  });
+
+  it('signs do not matter for the billed duration', () => {
+    expect(timebankBilledMinutes(-0.25)).toBe(15);
+  });
+});
+
+describe('formatTimebankBilledDuration', () => {
+  it('shows the billed duration in hours and minutes', () => {
+    expect(formatTimebankBilledDuration(0.08)).toBe('5 min');
+    expect(formatTimebankBilledDuration(1.42)).toBe('1h 25min');
+    expect(formatTimebankBilledDuration(0)).toBe('0 min');
   });
 });

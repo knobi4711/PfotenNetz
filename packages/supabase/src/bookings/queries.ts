@@ -21,7 +21,8 @@ function closedAtForBooking(booking: Booking): string | null {
 export function isBookingArchived(booking: Booking, now = Date.now()): boolean {
   // A request is no longer active once its care period has ended. This must
   // not depend on whether a helper was assigned or on the terminal status.
-  if (new Date(booking.end_at).getTime() <= now) return true;
+  // Flexible requests use their date range end, so archiving works the same.
+  if (booking.end_at !== null && new Date(booking.end_at).getTime() <= now) return true;
 
   const closedAt = closedAtForBooking(booking);
   return closedAt !== null && new Date(closedAt).getTime() <= now - BOOKING_ARCHIVE_AFTER_MS;
@@ -48,6 +49,11 @@ export interface BookingPet {
 export interface BookingProfile {
   id: string;
   display_name: string;
+  /**
+   * Row-level security decides visibility. Rows without a readable profile or
+   * without a stored number arrive as `null`.
+   */
+  phone: string | null;
 }
 
 export interface BookingWithRelations extends Booking {
@@ -68,8 +74,8 @@ export interface BookingRequestGroup {
 export const BOOKING_SELECT = [
   '*',
   'pet:pets!bookings_pet_id_fkey(id,name,species,avatar_url)',
-  'seekerProfile:profiles!bookings_seeker_id_fkey(id,display_name)',
-  'helperProfile:profiles!bookings_helper_id_fkey(id,display_name)',
+  'seekerProfile:profiles!bookings_seeker_id_fkey(id,display_name,phone)',
+  'helperProfile:profiles!bookings_helper_id_fkey(id,display_name,phone)',
 ].join(',');
 
 /**
@@ -123,6 +129,13 @@ export async function fetchCanAcceptOpenBooking(
   return data === true;
 }
 
+/** Requests without a fixed start sort after dated requests (newest first). */
+function startValue(booking: BookingWithRelations): number {
+  if (booking.start_at === null) return Number.POSITIVE_INFINITY;
+  const value = new Date(booking.start_at).getTime();
+  return Number.isFinite(value) ? value : Number.POSITIVE_INFINITY;
+}
+
 /** Collapses grouped rows for list views without merging independent requests. */
 export function groupBookingsByRequest(bookings: BookingWithRelations[]): BookingRequestGroup[] {
   const groups = new Map<string, BookingWithRelations[]>();
@@ -139,10 +152,7 @@ export function groupBookingsByRequest(bookings: BookingWithRelations[]): Bookin
       primary: groupedBookings[0]!,
       bookings: groupedBookings,
     }))
-    .sort(
-      (left, right) =>
-        new Date(right.primary.start_at).getTime() - new Date(left.primary.start_at).getTime()
-    );
+    .sort((left, right) => startValue(right.primary) - startValue(left.primary));
 }
 
 async function addPetPhotoUrl(
@@ -203,7 +213,7 @@ export async function fetchBookingsForUser(
   const { data, error } = await client
     .from('bookings')
     .select(BOOKING_SELECT)
-    .order('start_at', { ascending: false });
+    .order('start_at', { ascending: false, nullsFirst: false });
 
   if (error) throw error;
   const bookings = await Promise.all(

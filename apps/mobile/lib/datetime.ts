@@ -41,6 +41,17 @@ export function parseGermanDateTime(dateText: string, timeText: string): string 
 }
 
 /**
+ * Formats a German date while it is typed: eight digits become "TT.MM.JJJJ".
+ * Dots already present are normalized, so manual edits stay predictable.
+ */
+export function formatDateInput(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}.${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}.${digits.slice(2, 4)}.${digits.slice(4)}`;
+}
+
+/**
  * Formats a time value while it is typed: a plain "0930" becomes "09:30".
  * Values that already contain a colon are kept so manual input such as
  * "9:30" still works and editing stays predictable.

@@ -10,7 +10,7 @@ import {
   useTrackingPoints,
   useTrackingSubscription,
 } from '@pfotennetz/supabase';
-import { formatDate } from '@pfotennetz/shared';
+import { FLEXIBLE_BOOKING_TIME_LABEL, formatDate } from '@pfotennetz/shared';
 import {
   AppHeader,
   BackButton,
@@ -197,22 +197,35 @@ export default function LiveTrackingScreen() {
               <SectionTitle>Betreuung</SectionTitle>
               <Text style={[styles.detailLine, { color: c.onSurfaceVariant }]}>
                 Start:{' '}
-                {formatDate(booking.start_at, {
-                  day: '2-digit',
-                  month: 'short',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
+                {booking.start_at === null
+                  ? FLEXIBLE_BOOKING_TIME_LABEL
+                  : booking.time_mode === 'flexible'
+                    ? formatDate(booking.start_at, { day: '2-digit', month: 'short' })
+                    : formatDate(booking.start_at, {
+                        day: '2-digit',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
               </Text>
               <Text style={[styles.detailLine, { color: c.onSurfaceVariant }]}>
                 Ende:{' '}
-                {formatDate(booking.end_at, {
-                  day: '2-digit',
-                  month: 'short',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
+                {booking.end_at === null
+                  ? 'Abstimmung im Chat'
+                  : booking.time_mode === 'flexible'
+                    ? formatDate(booking.end_at, { day: '2-digit', month: 'short' })
+                    : formatDate(booking.end_at, {
+                        day: '2-digit',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
               </Text>
+              {booking.time_mode === 'flexible' ? (
+                <Text style={[styles.hint, { color: c.onSurfaceVariant }]}>
+                  Uhrzeit individuell – die genaue Uhrzeit wird im Chat abgestimmt.
+                </Text>
+              ) : null}
               <Text style={[styles.hint, { color: c.onSurfaceVariant }]}>
                 Die Live-Position wird nur während der Betreuung übertragen und ist ausschließlich
                 für die beiden Beteiligten sichtbar.

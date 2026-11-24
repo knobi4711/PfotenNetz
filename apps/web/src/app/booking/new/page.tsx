@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  BOOKING_TIME_MODE_LABELS,
   BOOKING_TYPES,
   DEFAULT_TRACKING_RADIUS_M,
   TRACKING_RADIUS_OPTIONS,
@@ -20,12 +21,14 @@ import {
   validateBookingTemplateName,
   type BookingCurrency,
   type BookingTemplate,
+  type BookingTimeMode,
   type BookingType,
   type CareLocation,
 } from '@pfotennetz/supabase';
 import {
   BOOKING_TYPE_LABELS,
   bookingTypeHasSafetyZone,
+  compensationHint,
   maxDistanceForBookingType,
 } from '@pfotennetz/shared';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -36,6 +39,23 @@ function toDateTimeLocal(value: string): string {
   const date = new Date(value);
   const offset = date.getTimezoneOffset() * 60000;
   return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}
+
+/** `yyyy-mm-dd` in the browser's local timezone for a `<input type="date">`. */
+function toDateInput(value: string): string {
+  return toDateTimeLocal(value).slice(0, 10);
+}
+
+/** Starts a flexible request at 00:00 local time of the chosen day. */
+function dayStartIso(value: string): string {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year ?? 0, (month ?? 1) - 1, day ?? 1, 0, 0, 0).toISOString();
+}
+
+/** Ends a flexible request at 23:59 local time of the chosen day. */
+function dayEndIso(value: string): string {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year ?? 0, (month ?? 1) - 1, day ?? 1, 23, 59, 0).toISOString();
 }
 
 const CURRENCY_LABELS: Record<BookingCurrency, string> = {
@@ -86,8 +106,11 @@ function NewBookingForm() {
   const [petsOpen, setPetsOpen] = useState(false);
   const [type, setType] = useState<BookingType>('walk');
   const [careLocation, setCareLocation] = useState<CareLocation>('at_owner_home');
+  const [timeMode, setTimeMode] = useState<BookingTimeMode>('fixed');
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [currency, setCurrency] = useState<BookingCurrency>('KIEZ_HOURS');
   const [price, setPrice] = useState('');
   const [address, setAddress] = useState('');
@@ -109,8 +132,11 @@ function NewBookingForm() {
     setPetIds((bookingGroup.data ?? [value]).map((item) => item.pet_id));
     setType(value.type);
     setCareLocation(value.care_location);
-    setStart(toDateTimeLocal(value.start_at));
-    setEnd(toDateTimeLocal(value.end_at));
+    setTimeMode(value.time_mode === 'flexible' ? 'flexible' : 'fixed');
+    setStart(value.start_at === null ? '' : toDateTimeLocal(value.start_at));
+    setEnd(value.end_at === null ? '' : toDateTimeLocal(value.end_at));
+    setStartDate(value.start_at === null ? '' : toDateInput(value.start_at));
+    setEndDate(value.end_at === null ? '' : toDateInput(value.end_at));
     setCurrency(value.currency);
     setPrice(
       value.currency === 'KIEZ_HOURS'
@@ -209,8 +235,12 @@ function NewBookingForm() {
       activePets.filter((pet) => petIds.includes(pet.id)).map((pet) => pet.species)
     );
     if (compatibilityError !== null) return setFormError(compatibilityError);
-    if (!start || !end || new Date(end).getTime() <= new Date(start).getTime())
-      return setFormError('Bitte wähle einen gültigen Zeitraum.');
+    if (timeMode === 'fixed') {
+      if (!start || !end || new Date(end).getTime() <= new Date(start).getTime())
+        return setFormError('Bitte wähle einen gültigen Zeitraum.');
+    } else if (!startDate || !endDate || endDate < startDate) {
+      return setFormError('Bitte wähle ein gültiges Von- und Bis-Datum.');
+    }
     if (!safety) return setFormError('Bitte bestätige die Sicherheitshinweise.');
     const customTrackingRadius =
       customRadius.trim() === '' ? null : parseTrackingRadiusKm(customRadius);
@@ -230,6 +260,7 @@ function NewBookingForm() {
     if (currency === 'KIEZ_HOURS' && (!Number.isFinite(amount) || amount < 0))
       return setFormError('Bitte gib gültige Nachbarschafts-Stunden an.');
     if (
+      timeMode === 'fixed' &&
       helper.data &&
       !isBookingCoveredByAvailabilities(helper.data.slots, {
         startAt: new Date(start).toISOString(),
@@ -254,8 +285,9 @@ function NewBookingForm() {
         {
           bookingId,
           type,
-          startAt: new Date(start).toISOString(),
-          endAt: new Date(end).toISOString(),
+          timeMode,
+          startAt: timeMode === 'fixed' ? new Date(start).toISOString() : dayStartIso(startDate),
+          endAt: timeMode === 'fixed' ? new Date(end).toISOString() : dayEndIso(endDate),
           meetingAddress: address.trim() || null,
           currency,
           priceEurCents:
@@ -274,8 +306,9 @@ function NewBookingForm() {
       {
         type,
         petIds,
-        startAt: new Date(start).toISOString(),
-        endAt: new Date(end).toISOString(),
+        timeMode,
+        startAt: timeMode === 'fixed' ? new Date(start).toISOString() : dayStartIso(startDate),
+        endAt: timeMode === 'fixed' ? new Date(end).toISOString() : dayEndIso(endDate),
         helperId,
         meetingAddress: address.trim() || null,
         currency,
@@ -514,26 +547,76 @@ function NewBookingForm() {
           </section>
           <section className="card p-7">
             <h2 className="text-xl font-extrabold">Zeitraum und Treffpunkt</h2>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <label className="text-sm font-bold">
-                Beginn
-                <input
-                  className="input mt-1"
-                  type="datetime-local"
-                  value={start}
-                  onChange={(event) => setStart(event.target.value)}
-                />
-              </label>
-              <label className="text-sm font-bold">
-                Ende
-                <input
-                  className="input mt-1"
-                  type="datetime-local"
-                  value={end}
-                  onChange={(event) => setEnd(event.target.value)}
-                />
-              </label>
+            <p className="mt-2 text-sm leading-6 text-on-surface-variant">
+              Wähle feste Uhrzeiten oder lass nur die Uhrzeit individuell/variabel abstimmen – der
+              Datumsbereich bleibt in beiden Fällen bestehen.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {(['fixed', 'flexible'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  className={`chip ${timeMode === mode ? 'chip-selected' : ''}`}
+                  aria-pressed={timeMode === mode}
+                  onClick={() => setTimeMode(mode)}
+                >
+                  {BOOKING_TIME_MODE_LABELS[mode]}
+                </button>
+              ))}
             </div>
+            {timeMode === 'fixed' ? (
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <label className="text-sm font-bold">
+                  Beginn
+                  <input
+                    className="input mt-1"
+                    type="datetime-local"
+                    value={start}
+                    onChange={(event) => setStart(event.target.value)}
+                  />
+                </label>
+                <label className="text-sm font-bold">
+                  Ende
+                  <input
+                    className="input mt-1"
+                    type="datetime-local"
+                    value={end}
+                    onChange={(event) => setEnd(event.target.value)}
+                  />
+                </label>
+              </div>
+            ) : (
+              <>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <label className="text-sm font-bold">
+                    Von (Datum)
+                    <input
+                      className="input mt-1"
+                      type="date"
+                      value={startDate}
+                      onChange={(event) => setStartDate(event.target.value)}
+                    />
+                  </label>
+                  <label className="text-sm font-bold">
+                    Bis (Datum)
+                    <input
+                      className="input mt-1"
+                      type="date"
+                      value={endDate}
+                      min={startDate || undefined}
+                      onChange={(event) => setEndDate(event.target.value)}
+                    />
+                  </label>
+                </div>
+                <div className="mt-4 rounded-xl bg-surface-container p-4 text-sm leading-6 text-on-surface-variant">
+                  <p className="font-bold text-on-surface">Uhrzeit individuell</p>
+                  <p className="mt-1">
+                    Die genaue Uhrzeit stimmt ihr nach der Zusage gemeinsam im Chat ab. Die Anfrage
+                    bleibt bis zum Bis-Datum sichtbar.
+                  </p>
+                </div>
+              </>
+            )}
             <label className="mt-4 block text-sm font-bold">
               Treffpunkt (optional)
               <input
@@ -577,7 +660,7 @@ function NewBookingForm() {
                 ? 'Preis in €'
                 : currency === 'PER_VISIT'
                   ? 'Preis pro Besuch in €'
-                  : 'Stunden'}
+                  : 'Stunden als Richtwert (0 = Gefallen ohne Abrechnung)'}
               <input
                 className="input mt-1"
                 type="number"
@@ -587,6 +670,9 @@ function NewBookingForm() {
                 onChange={(event) => setPrice(event.target.value)}
               />
             </label>
+            <p className="mt-3 rounded-xl bg-surface-container p-4 text-sm leading-6 text-on-surface-variant">
+              {compensationHint(currency)}
+            </p>
             <label className="mt-4 block text-sm font-bold">
               Bedürfnisse und Hinweise
               <textarea

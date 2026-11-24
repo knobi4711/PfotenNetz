@@ -460,6 +460,13 @@ export function Dashboard() {
                   <button
                     type="button"
                     className="text-sm font-bold text-primary"
+                    onClick={() => router.push('/calendar')}
+                  >
+                    Kalender
+                  </button>
+                  <button
+                    type="button"
+                    className="text-sm font-bold text-primary"
                     onClick={() => router.push('/booking/new')}
                   >
                     Neue Betreuung buchen

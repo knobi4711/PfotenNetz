@@ -4,15 +4,20 @@ import {
   MAX_TRACKING_RADIUS_M,
   MIN_TRACKING_RADIUS_M,
 } from '@pfotennetz/shared';
+import type { BookingTimeMode } from '@pfotennetz/shared';
 import type { Database } from '../types/database';
 import type { Booking } from './queries';
 
 export {
   DEFAULT_TRACKING_RADIUS_M,
+  FLEXIBLE_BOOKING_TIME_LABEL,
+  BOOKING_TIME_MODES,
+  BOOKING_TIME_MODE_LABELS,
   MAX_TRACKING_RADIUS_M,
   MIN_TRACKING_RADIUS_M,
   TRACKING_RADIUS_OPTIONS,
 } from '@pfotennetz/shared';
+export type { BookingTimeMode } from '@pfotennetz/shared';
 
 export type BookingType = Database['public']['Enums']['booking_type'];
 export type BookingCurrency = Database['public']['Enums']['currency'];
@@ -68,9 +73,17 @@ export interface CreateBookingInput {
   type: BookingType;
   /** One or more active pets. Several pets are stored as one grouped request. */
   petIds: string[];
-  /** ISO-8601 timestamps, end must be after start. */
-  startAt: string;
-  endAt: string;
+  /**
+   * `fixed` (default) uses exact start/end times; `flexible` only fixes the
+   * date range and leaves the time of day to be agreed in the chat.
+   */
+  timeMode?: BookingTimeMode | undefined;
+  /**
+   * ISO-8601 timestamps, end must be after start. Always required: fixed
+   * requests carry the exact times, flexible requests the day boundaries.
+   */
+  startAt?: string | null | undefined;
+  endAt?: string | null | undefined;
   meetingAddress?: string | null | undefined;
   currency: BookingCurrency;
   /** Euros as decimal (e.g. 12.5); only used when currency is EUR. */
@@ -115,13 +128,24 @@ export function generateBookingNumber(now: Date = new Date(), randomPart?: strin
 export function validateCreateBooking(input: CreateBookingInput): string | null {
   const petIds = [...new Set(input.petIds)];
   if (petIds.length === 0) return 'Bitte wähle mindestens ein Tier aus.';
-  const start = new Date(input.startAt).getTime();
-  const end = new Date(input.endAt).getTime();
-  if (!Number.isFinite(start) || !Number.isFinite(end)) {
-    return 'Bitte gib gültige Start- und Endzeiten an.';
-  }
-  if (end <= start) {
-    return 'Das Ende muss nach dem Beginn liegen.';
+  if ((input.timeMode ?? 'fixed') === 'flexible') {
+    const start = input.startAt == null ? Number.NaN : new Date(input.startAt).getTime();
+    const end = input.endAt == null ? Number.NaN : new Date(input.endAt).getTime();
+    if (!Number.isFinite(start) || !Number.isFinite(end)) {
+      return 'Bitte wähle einen gültigen Datumsbereich.';
+    }
+    if (end <= start) {
+      return 'Das Bis-Datum darf nicht vor dem Von-Datum liegen.';
+    }
+  } else {
+    const start = input.startAt == null ? Number.NaN : new Date(input.startAt).getTime();
+    const end = input.endAt == null ? Number.NaN : new Date(input.endAt).getTime();
+    if (!Number.isFinite(start) || !Number.isFinite(end)) {
+      return 'Bitte gib gültige Start- und Endzeiten an.';
+    }
+    if (end <= start) {
+      return 'Das Ende muss nach dem Beginn liegen.';
+    }
   }
   if (input.currency === 'EUR' || input.currency === 'PER_VISIT') {
     if (input.priceEur === undefined || !Number.isFinite(input.priceEur) || input.priceEur <= 0) {
@@ -226,6 +250,7 @@ export async function createBooking(
 
   const address = input.meetingAddress?.trim();
   const bookingGroupId = petIds.length > 1 ? generateBookingGroupId() : null;
+  const timeMode: BookingTimeMode = input.timeMode ?? 'fixed';
   const priceEurCents =
     input.currency === 'EUR' || input.currency === 'PER_VISIT'
       ? Math.round((input.priceEur ?? 0) * 100)
@@ -235,8 +260,9 @@ export async function createBooking(
     type: input.type,
     seeker_id: seekerId,
     helper_id: input.helperId ?? null,
-    start_at: input.startAt,
-    end_at: input.endAt,
+    time_mode: timeMode,
+    start_at: input.startAt ?? null,
+    end_at: input.endAt ?? null,
     meeting_address: address !== undefined && address !== '' ? address : null,
     currency: input.currency,
     is_urgent: input.isUrgent ?? false,

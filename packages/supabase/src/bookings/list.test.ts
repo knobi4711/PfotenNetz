@@ -6,6 +6,7 @@ import { fetchBookingsForUser, filterBookingsByScope, type BookingWithRelations 
 interface OrderCall {
   column: string;
   ascending: boolean;
+  nullsFirst?: boolean;
 }
 
 interface ListChainMock {
@@ -13,7 +14,7 @@ interface ListChainMock {
   eq: (column: string, value: string) => ListChainMock;
   in: (column: string, values: string[]) => ListChainMock;
   maybeSingle: () => Promise<{ data: unknown; error: null }>;
-  order: (column: string, options?: { ascending?: boolean }) => ListChainMock;
+  order: (column: string, options?: { ascending?: boolean; nullsFirst?: boolean }) => ListChainMock;
   then: (onfulfilled: (value: { data: unknown; error: null }) => unknown) => Promise<unknown>;
 }
 
@@ -25,8 +26,12 @@ function createListMock(rows: Record<string, unknown>[]) {
     eq: (_column: string, _value: string) => builder,
     in: (_column: string, _values: string[]) => builder,
     maybeSingle: () => Promise.resolve({ data: null, error: null }),
-    order: (column: string, options?: { ascending?: boolean }) => {
-      orderCalls.push({ column, ascending: options?.ascending ?? true });
+    order: (column: string, options?: { ascending?: boolean; nullsFirst?: boolean }) => {
+      orderCalls.push({
+        column,
+        ascending: options?.ascending ?? true,
+        ...(options?.nullsFirst === undefined ? {} : { nullsFirst: options.nullsFirst }),
+      });
       return builder;
     },
     then: (onfulfilled: (value: { data: unknown; error: null }) => unknown) =>
@@ -64,7 +69,7 @@ describe('fetchBookingsForUser', () => {
       'booking_private_locations',
       'private_profile_addresses',
     ]);
-    expect(orderCalls).toEqual([{ column: 'start_at', ascending: false }]);
+    expect(orderCalls).toEqual([{ column: 'start_at', ascending: false, nullsFirst: false }]);
   });
 
   it('resolves to an empty list when there are no bookings', async () => {
@@ -118,5 +123,28 @@ describe('fetchBookingsForUser', () => {
     expect(filterBookingsByScope([archived], 'active', now)).toHaveLength(0);
     expect(filterBookingsByScope([recent], 'active', now)).toHaveLength(1);
     expect(filterBookingsByScope([cancelled], 'archive', now)).toHaveLength(1);
+  });
+
+  it('archives flexible requests by the end of their date range', () => {
+    const now = Date.parse('2026-10-12T12:00:00.000Z');
+    const ended = {
+      status: 'requested',
+      helper_id: null,
+      start_at: '2026-10-10T00:00:00.000Z',
+      end_at: '2026-10-11T21:59:00.000Z',
+      time_mode: 'flexible',
+    } as unknown as BookingWithRelations;
+    const upcoming = {
+      status: 'requested',
+      helper_id: null,
+      start_at: '2026-10-13T00:00:00.000Z',
+      end_at: '2026-10-14T21:59:00.000Z',
+      time_mode: 'flexible',
+    } as unknown as BookingWithRelations;
+
+    expect(filterBookingsByScope([ended], 'active', now)).toHaveLength(0);
+    expect(filterBookingsByScope([ended], 'archive', now)).toHaveLength(1);
+    expect(filterBookingsByScope([upcoming], 'active', now)).toHaveLength(1);
+    expect(filterBookingsByScope([upcoming], 'archive', now)).toHaveLength(0);
   });
 });

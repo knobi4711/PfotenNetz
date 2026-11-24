@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   completeTimeInput,
+  formatDateInput,
   formatGermanDateTime,
   formatTimeInput,
   parseGermanDateTime,
@@ -29,6 +30,28 @@ describe('parseGermanDateTime', () => {
     expect(parseGermanDateTime('32.01.2026', '10:00')).toBeNull();
     expect(parseGermanDateTime('01.13.2026', '10:00')).toBeNull();
     expect(parseGermanDateTime('01.10.2026', '24:00')).toBeNull();
+  });
+});
+
+describe('formatDateInput', () => {
+  it('turns eight typed digits into a German date', () => {
+    expect(formatDateInput('24112026')).toBe('24.11.2026');
+    expect(formatDateInput('01022027')).toBe('01.02.2027');
+  });
+
+  it('keeps partial input predictable while typing', () => {
+    expect(formatDateInput('')).toBe('');
+    expect(formatDateInput('2')).toBe('2');
+    expect(formatDateInput('24')).toBe('24');
+    expect(formatDateInput('241')).toBe('24.1');
+    expect(formatDateInput('2411')).toBe('24.11');
+    expect(formatDateInput('24112')).toBe('24.11.2');
+  });
+
+  it('normalizes existing dots and ignores extra digits', () => {
+    expect(formatDateInput('24.11.2026')).toBe('24.11.2026');
+    expect(formatDateInput('24/11/2026')).toBe('24.11.2026');
+    expect(formatDateInput('2411202699')).toBe('24.11.2026');
   });
 });
 

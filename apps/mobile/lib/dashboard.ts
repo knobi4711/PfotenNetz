@@ -14,10 +14,14 @@ export const highlightHeadings: Record<HighlightKind, string> = {
 };
 
 function startTime(booking: BookingWithRelations): number {
-  return new Date(booking.start_at).getTime();
+  // Flexible requests have no fixed start and sort after dated bookings.
+  if (booking.start_at === null) return Number.POSITIVE_INFINITY;
+  const value = new Date(booking.start_at).getTime();
+  return Number.isFinite(value) ? value : Number.POSITIVE_INFINITY;
 }
 
 function endTime(booking: BookingWithRelations): number {
+  if (booking.end_at === null) return Number.NaN;
   return new Date(booking.end_at).getTime();
 }
 

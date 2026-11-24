@@ -105,8 +105,11 @@ export async function rejectBookingHelper(
 export interface UpdateBookingRequestInput {
   bookingId: string;
   type: Database['public']['Enums']['booking_type'];
-  startAt: string;
-  endAt: string;
+  /** `flexible` keeps the exact time of day open; the date range still applies. */
+  timeMode?: 'fixed' | 'flexible' | undefined;
+  /** ISO-8601 timestamps; the day boundaries of the date range for flexible. */
+  startAt?: string | null | undefined;
+  endAt?: string | null | undefined;
   meetingAddress?: string | null;
   currency: Database['public']['Enums']['currency'];
   priceEurCents?: number;
@@ -124,22 +127,29 @@ export async function updateBookingRequest(
   const priceEurCents =
     input.currency === 'EUR' || input.currency === 'PER_VISIT' ? (input.priceEurCents ?? 0) : 0;
   const priceKiezHours = input.currency === 'KIEZ_HOURS' ? (input.priceKiezHours ?? 0) : 0;
+  const timeMode = input.timeMode ?? 'fixed';
+  const args = {
+    p_booking_id: input.bookingId,
+    p_type: input.type,
+    p_start_at: input.startAt ?? null,
+    p_end_at: input.endAt ?? null,
+    p_meeting_address: input.meetingAddress ?? '',
+    p_currency: input.currency,
+    p_price_eur_cents: priceEurCents,
+    p_price_kiez_hours: priceKiezHours,
+    p_is_urgent: input.isUrgent ?? false,
+    p_care_notes: input.careNotes ?? '',
+    p_care_location: input.careLocation ?? 'at_owner_home',
+    p_time_mode: timeMode,
+  };
 
   return unwrapBooking(
     await client
-      .rpc('seeker_update_booking_request', {
-        p_booking_id: input.bookingId,
-        p_type: input.type,
-        p_start_at: input.startAt,
-        p_end_at: input.endAt,
-        p_meeting_address: input.meetingAddress ?? '',
-        p_currency: input.currency,
-        p_price_eur_cents: priceEurCents,
-        p_price_kiez_hours: priceKiezHours,
-        p_is_urgent: input.isUrgent ?? false,
-        p_care_notes: input.careNotes ?? '',
-        p_care_location: input.careLocation ?? 'at_owner_home',
-      })
+      .rpc(
+        'seeker_update_booking_request',
+        // The generated function args do not model nullable timestamps yet.
+        args as unknown as Database['public']['Functions']['seeker_update_booking_request']['Args']
+      )
       .single()
   );
 }
