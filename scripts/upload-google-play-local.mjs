@@ -11,7 +11,7 @@ const packageName = process.env.ANDROID_APPLICATION_ID ?? 'app.pfotennetz';
 const track = process.env.GOOGLE_PLAY_TRACK ?? 'alpha';
 const releaseNotes =
   process.env.GOOGLE_PLAY_RELEASE_NOTES ??
-  'Neu in 0.5.3: Vergütung transparent erklärt (Euro bilateral, Nachbarschafts-Stunden als Richtwert) und Abrechnung in 5-Minuten-Schritten. Dazu individuelle Zeitfenster bei Betreuungsanfragen sowie ein Kalender mit blockierten Zeiten.';
+  'Neu in 0.5.4: Vor dem Start des Live-Trackings erklärt PfotenNetz ausdrücklich, dass der Standort auch bei geschlossener App erfasst wird, und fragt die Freigabe dafür ab. Die Datenschutzhinweise beschreiben das Hintergrund-Tracking jetzt ebenfalls.';
 const expectedServiceAccount =
   process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL ??
   'pfotennetz-play-upload@pfotennetz.iam.gserviceaccount.com';
@@ -180,7 +180,17 @@ async function main() {
     );
   }
 
-  await request(`${editRoot}:commit`, {
+  // Nach einer Ablehnung verweigert die API das automatische Einreichen
+  // ("Changes cannot be sent for review automatically"). Mit
+  // GOOGLE_PLAY_CHANGES_NOT_SENT_FOR_REVIEW=1 wird der Edit nur committet und
+  // erscheint in der Play Console als offene Änderung, die dort manuell zur
+  // Prüfung gesendet wird.
+  const commitQuery =
+    process.env.GOOGLE_PLAY_CHANGES_NOT_SENT_FOR_REVIEW === '1'
+      ? '?changesNotSentForReview=true'
+      : '';
+
+  await request(`${editRoot}:commit${commitQuery}`, {
     method: 'POST',
     headers: { ...authorization, 'content-type': 'application/json' },
     body: '{}',

@@ -119,6 +119,32 @@ Ablauf bei jedem App-Release:
 3. `pnpm --filter @pfotennetz/web build` ausführen und den Web-Deploy wie oben beschrieben.
 4. Live prüfen, dass die neue Version im ausgelieferten Dashboard-Chunk enthalten ist.
 
+### Hintergrundstandort: Deklaration in der Play Console
+
+`ACCESS_BACKGROUND_LOCATION` ist eine sensible Berechtigung. Google Play prüft sie bei jeder
+Einreichung; 0.5.3 wurde deshalb abgelehnt („Fehlende deutliche Offenlegung“, Bereich
+In-App-Erfahrung). Zwei Dinge müssen zusammenpassen:
+
+1. **In-App-Hinweis:** `apps/mobile/components/background-location-disclosure.tsx` wird vom
+   `TrackingRecorder` angezeigt, bevor Android die Hintergrund-Berechtigung abfragt. Der Hinweis
+   nennt die erfassten Daten, den Zweck, die Erfassung bei geschlossener App und die Möglichkeit,
+   sie zu beenden – und verlangt eine ausdrückliche Bestätigung. Diesen Dialog nicht entfernen
+   und nicht hinter einen Link oder die Datenschutzerklärung verstecken.
+2. **Play-Console-Deklaration:** Unter „App-Inhalte → Standortberechtigungen“ den
+   Hintergrundstandort-Zugriff angeben, das Tracking-Szenario auswählen und ein kurzes Video
+   verlinken, das den Hinweis und die anschließende Systemabfrage zeigt. Die Datenschutzhinweise
+   (`apps/web/src/app/legal/privacy/page.tsx`, Abschnitt „Standortdaten und
+   Hintergrund-Tracking“) müssen den Hintergrundzugriff ausdrücklich nennen.
+
+Nach einer Ablehnung ist ein neuer Upload mit höherem `versionCode` nötig. Die Datenschutzseite
+muss vorher deployt sein, weil die Play-Prüfung den Link aufruft.
+
+Verweigert die Play-API nach einer Ablehnung das automatische Einreichen („Changes cannot be
+sent for review automatically“), den Upload mit `GOOGLE_PLAY_CHANGES_NOT_SENT_FOR_REVIEW=1`
+wiederholen. Der Edit wird dann nur committet und erscheint in der Play Console als offene
+Änderung; dort nach der Deklaration „Änderungen zur Prüfung senden“ anstoßen, sonst bleibt der
+Release unsichtbar.
+
 ## Release-Build-Optimierung (R8)
 
 `expo-build-properties` aktiviert R8 (`enableMinifyInReleaseBuilds`) und das
