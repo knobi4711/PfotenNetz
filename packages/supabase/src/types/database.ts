@@ -516,6 +516,44 @@ export type Database = {
           },
         ];
       };
+      consents: {
+        Row: {
+          document_version: string;
+          granted_at: string;
+          id: string;
+          kind: string;
+          revoked_at: string | null;
+          source: string;
+          user_id: string;
+        };
+        Insert: {
+          document_version: string;
+          granted_at?: string;
+          id?: string;
+          kind: string;
+          revoked_at?: string | null;
+          source?: string;
+          user_id?: string;
+        };
+        Update: {
+          document_version?: string;
+          granted_at?: string;
+          id?: string;
+          kind?: string;
+          revoked_at?: string | null;
+          source?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'consents_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       devices: {
         Row: {
           app_version: string | null;

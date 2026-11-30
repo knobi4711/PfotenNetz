@@ -180,7 +180,14 @@ describe('profile queries', () => {
       postalCode: '10115',
       privateAddress: 'Musterstraße 1, 10115 Berlin',
       kiezRadiusKm: 1.5,
-      notificationPrefs: { hazards: true, bookings: false, community: true },
+      notificationPrefs: {
+        push_enabled: true,
+        email_enabled: true,
+        hazard_alerts: true,
+        booking_updates: false,
+        chat_messages: false,
+        community_posts: true,
+      },
     });
 
     const updateCall = calls.find((call) => call.values !== undefined);
@@ -189,7 +196,14 @@ describe('profile queries', () => {
       phone: null,
       postal_code: '10115',
       kiez_radius_km: 1.5,
-      notification_prefs: { hazards: true, bookings: false, community: true },
+      notification_prefs: {
+        push_enabled: true,
+        email_enabled: true,
+        hazard_alerts: true,
+        booking_updates: false,
+        chat_messages: false,
+        community_posts: true,
+      },
     });
   });
 });

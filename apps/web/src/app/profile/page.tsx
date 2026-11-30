@@ -13,7 +13,9 @@ import {
   type NotificationPreferences,
 } from '@pfotennetz/supabase';
 import {
+  DEFAULT_NOTIFICATION_PREFERENCES,
   petHomeLabel,
+  readNotificationPreferences,
   reverseGeocodeOpenStreetMap,
   searchOpenStreetMap,
   timebankTransactionDescription,
@@ -53,11 +55,9 @@ export default function ProfilePage() {
   const updateLocation = useUpdateOwnLocation();
   const uploadAvatar = useUploadOwnAvatar();
   const value = profile.data;
-  const [preferences, setPreferences] = useState<NotificationPreferences>({
-    hazards: true,
-    bookings: true,
-    community: true,
-  });
+  const [preferences, setPreferences] = useState<NotificationPreferences>(
+    DEFAULT_NOTIFICATION_PREFERENCES
+  );
   const [displayName, setDisplayName] = useState('');
   const [phone, setPhone] = useState('');
   const [profileFormError, setProfileFormError] = useState<string | null>(null);
@@ -88,12 +88,7 @@ export default function ProfilePage() {
       }
     }
     const current = value?.notification_prefs;
-    if (typeof current !== 'object' || current === null) return;
-    setPreferences({
-      hazards: 'hazards' in current ? current.hazards === true : true,
-      bookings: 'bookings' in current ? current.bookings === true : true,
-      community: 'community' in current ? current.community === true : true,
-    });
+    setPreferences(readNotificationPreferences(current));
   }, [value]);
 
   const saveProfile = async () => {
@@ -569,9 +564,11 @@ export default function ProfilePage() {
                 <div className="mt-4 space-y-3">
                   {(
                     [
-                      ['hazards', 'Akute Gefahren'],
-                      ['bookings', 'Betreuungsanfragen'],
-                      ['community', 'Community-Events'],
+                      ['hazard_alerts', 'Gefahren- und Vermisst-Warnungen'],
+                      ['booking_updates', 'Betreuungsanfragen und Statuswechsel'],
+                      ['chat_messages', 'Neue Chat-Nachrichten'],
+                      ['community_posts', 'Community-Events'],
+                      ['email_enabled', 'Zusätzlich per E-Mail'],
                     ] as const
                   ).map(([key, label]) => (
                     <label

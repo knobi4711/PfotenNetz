@@ -7,11 +7,11 @@ import {
   useUpdateOwnLocation,
   useUpdateOwnProfile,
   type KiezRadius,
-  type NotificationPreferences,
   type Profile,
 } from '@pfotennetz/supabase';
 import {
   petHomeLabel,
+  readNotificationPreferences,
   reverseGeocodeOpenStreetMap,
   searchOpenStreetMap,
   type GeocodingAddress,
@@ -34,18 +34,6 @@ function buildProfileAddress(
   const city = address?.city?.trim() ?? '';
   if (!street || !/^\d{5}$/.test(postalCode) || !city) return null;
   return { street, postalCode, city };
-}
-
-const PREF_KEYS = ['hazards', 'bookings', 'community'] as const;
-
-function readNotificationPrefs(profile: Profile): NotificationPreferences {
-  const prefs = profile.notification_prefs as Record<string, unknown> | null | undefined;
-  const result: NotificationPreferences = { hazards: true, bookings: true, community: true };
-  if (typeof prefs !== 'object' || prefs === null || Array.isArray(prefs)) return result;
-  for (const key of PREF_KEYS) {
-    if (key in prefs) result[key] = prefs[key] === true;
-  }
-  return result;
 }
 
 /**
@@ -186,7 +174,7 @@ export function PetHomeCard({ profile }: { profile: Profile }) {
           kiezRadiusKm: ((KIEZ_RADIUS_OPTIONS as readonly number[]).includes(currentRadius)
             ? currentRadius
             : 1.5) as KiezRadius,
-          notificationPrefs: readNotificationPrefs(profile),
+          notificationPrefs: readNotificationPreferences(profile.notification_prefs),
         });
         setCandidate(null);
         setSearchResults([]);

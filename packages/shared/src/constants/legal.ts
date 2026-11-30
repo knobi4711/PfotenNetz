@@ -17,6 +17,33 @@ export const LEGAL_ENTITY = {
   updatedAt: '30. November 2026',
 } as const;
 
+/**
+ * Fassung der Rechtstexte, die bei der Registrierung akzeptiert wird. Muss
+ * beim nächsten inhaltlichen Einschnitt in AGB oder Datenschutz erhöht werden,
+ * damit Einwilligungen einer Fassung zugeordnet werden können.
+ */
+export const LEGAL_VERSION = '2026-11-30';
+
+export const CONSENT_KINDS = [
+  'age_confirmation',
+  'terms',
+  'privacy',
+  'background_location',
+  'push_hazard_alerts',
+  'push_other',
+] as const;
+
+export type ConsentKind = (typeof CONSENT_KINDS)[number];
+
+export const CONSENT_KIND_LABELS: Record<ConsentKind, string> = {
+  age_confirmation: 'Mindestalter 18 Jahre',
+  terms: 'Nutzungsbedingungen',
+  privacy: 'Datenschutzhinweise',
+  background_location: 'Standort im Hintergrund',
+  push_hazard_alerts: 'Gefahren- und Vermisst-Warnungen',
+  push_other: 'Sonstige Benachrichtigungen',
+};
+
 export function legalEntityAddressLine(): string {
   return `${LEGAL_ENTITY.street}, ${LEGAL_ENTITY.postalCode} ${LEGAL_ENTITY.city}`;
 }

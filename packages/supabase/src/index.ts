@@ -43,6 +43,8 @@ export * from './availabilities/hooks';
 export * from './verifications/keys';
 export * from './verifications/queries';
 export * from './verifications/hooks';
+export * from './consents/queries';
+export * from './consents/hooks';
 export * from './notifications/keys';
 export * from './notifications/queries';
 export * from './notifications/hooks';

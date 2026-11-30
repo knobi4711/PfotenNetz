@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   deletePasskey,
   getSupabaseClient,
@@ -13,6 +14,7 @@ import {
   signOut,
   useAuth,
 } from '@pfotennetz/supabase';
+import { LEGAL_VERSION } from '@pfotennetz/shared';
 
 interface PasskeyItem {
   id: string;
@@ -35,6 +37,7 @@ export function PasskeyPanel() {
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [registering, setRegistering] = useState(false);
+  const [ageAccepted, setAgeAccepted] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [pending, setPending] = useState(false);
@@ -73,12 +76,19 @@ export function PasskeyPanel() {
       setError('Bitte gib einen Namen mit mindestens zwei Zeichen ein.');
       return;
     }
+    if (!ageAccepted) {
+      setError(
+        'Bitte bestätige, dass du mindestens 18 Jahre alt bist und die Rechtshinweise akzeptierst.'
+      );
+      return;
+    }
     setPending(true);
     setError(null);
     void registerWithEmail(getSupabaseClient(), {
       displayName: displayName.trim(),
       email: email.trim(),
       password,
+      legalVersion: LEGAL_VERSION,
       emailRedirectTo: webRedirectUrl(),
     })
       .then((result) => {
@@ -232,6 +242,29 @@ export function PasskeyPanel() {
             className="mb-4 w-full rounded-lg border px-3 py-2"
           />
         </>
+      ) : null}
+      {!resetting && registering ? (
+        <label className="mb-5 flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={ageAccepted}
+            onChange={(event) => {
+              setAgeAccepted(event.target.checked);
+            }}
+            className="mt-1 h-4 w-4"
+          />
+          <span>
+            Ich bin mindestens 18 Jahre alt und akzeptiere die{' '}
+            <Link href="/legal/terms" className="font-bold text-primary underline">
+              Nutzungsbedingungen
+            </Link>{' '}
+            und die{' '}
+            <Link href="/legal/privacy" className="font-bold text-primary underline">
+              Datenschutzhinweise
+            </Link>
+            .
+          </span>
+        </label>
       ) : null}
       {resetSent ? (
         <p className="mb-4 text-sm text-green-700" role="status">

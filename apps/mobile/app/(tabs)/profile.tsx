@@ -32,10 +32,12 @@ import {
   type TimebankTransaction,
 } from '@pfotennetz/supabase';
 import {
+  DEFAULT_NOTIFICATION_PREFERENCES,
   formatDate,
   formatTimebankHours,
   formatTimebankHoursMagnitude,
   petHomeLabel,
+  readNotificationPreferences,
 } from '@pfotennetz/shared';
 import { timebankTxDescription, timebankTxTypeLabels } from '../../lib/booking';
 import { webBaseUrl } from '../../lib/web-url';
@@ -248,11 +250,9 @@ export default function ProfileScreen() {
   const [phone, setPhone] = useState('');
   const [profileBio, setProfileBio] = useState('');
   const [kiezRadiusKm, setKiezRadiusKm] = useState<KiezRadius>(1.5);
-  const [notificationPrefs, setNotificationPrefs] = useState<NotificationPreferences>({
-    hazards: true,
-    bookings: true,
-    community: true,
-  });
+  const [notificationPrefs, setNotificationPrefs] = useState<NotificationPreferences>(
+    DEFAULT_NOTIFICATION_PREFERENCES
+  );
   const [formHint, setFormHint] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
@@ -406,20 +406,7 @@ export default function ProfileScreen() {
       (KIEZ_RADIUS_OPTIONS as readonly number[]).includes(current) ? (current as KiezRadius) : 1.5
     );
     const prefs = profile?.notification_prefs;
-    setNotificationPrefs({
-      hazards:
-        typeof prefs === 'object' && prefs !== null && 'hazards' in prefs
-          ? prefs.hazards === true
-          : true,
-      bookings:
-        typeof prefs === 'object' && prefs !== null && 'bookings' in prefs
-          ? prefs.bookings === true
-          : true,
-      community:
-        typeof prefs === 'object' && prefs !== null && 'community' in prefs
-          ? prefs.community === true
-          : true,
-    });
+    setNotificationPrefs(readNotificationPreferences(prefs));
     setFormHint(null);
     setEditing(true);
   }, [profile]);
@@ -656,9 +643,10 @@ export default function ProfileScreen() {
               <Text style={[styles.label, { color: c.onSurface }]}>Benachrichtigungen</Text>
               {(
                 [
-                  ['hazards', 'Akute Gefahren'],
-                  ['bookings', 'Betreuungsanfragen'],
-                  ['community', 'Community-Events'],
+                  ['hazard_alerts', 'Gefahren- und Vermisst-Warnungen'],
+                  ['booking_updates', 'Betreuungsanfragen und Statuswechsel'],
+                  ['chat_messages', 'Neue Chat-Nachrichten'],
+                  ['community_posts', 'Community-Events'],
                 ] as const
               ).map(([key, label]) => (
                 <Pressable

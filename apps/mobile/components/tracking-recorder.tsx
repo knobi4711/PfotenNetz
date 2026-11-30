@@ -5,9 +5,11 @@ import {
   fetchActiveTrackingSessions,
   getSupabaseClient,
   insertTrackingPointRows,
+  recordConsent,
   useCreateTrackingSession,
   useFinishTrackingSession,
 } from '@pfotennetz/supabase';
+import { LEGAL_VERSION } from '@pfotennetz/shared';
 import { ActionButton, Card, EmptyText, ErrorBox, SectionTitle, appFonts, usePalette } from './ui';
 import { BackgroundLocationDisclosure } from './background-location-disclosure';
 import { distanceMeters } from '../lib/tracking';
@@ -76,6 +78,15 @@ export function TrackingRecorder({
     setDisclosureVisible(false);
     const resolve = disclosureAnswer.current;
     disclosureAnswer.current = null;
+    if (accepted) {
+      // Ohne gespeicherte Einwilligung ist die Zustimmung nach einem Neustart
+      // nicht mehr belegbar (Art. 7 Abs. 1 DSGVO).
+      void recordConsent(getSupabaseClient(), {
+        kind: 'background_location',
+        documentVersion: LEGAL_VERSION,
+        source: 'app',
+      }).catch(() => undefined);
+    }
     resolve?.(accepted);
   };
 

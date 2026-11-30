@@ -1,18 +1,17 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { KIEZ_RADIUS_OPTIONS, type KiezRadius } from '@pfotennetz/shared';
+import {
+  KIEZ_RADIUS_OPTIONS,
+  type KiezRadius,
+  type NotificationPreferences,
+} from '@pfotennetz/shared';
 import type { Database } from '../types/database';
 import { deleteOwnStorageObjects } from './storage-cleanup';
 
 export { KIEZ_RADIUS_OPTIONS };
-export type { KiezRadius };
+export type { KiezRadius, NotificationPreferences };
 
 export type Profile = Database['public']['Tables']['profiles']['Row'] & {
   private_address?: string | null;
-};
-export type NotificationPreferences = {
-  hazards: boolean;
-  bookings: boolean;
-  community: boolean;
 };
 
 export interface UpdateOwnProfileInput {

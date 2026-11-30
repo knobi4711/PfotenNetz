@@ -12,16 +12,41 @@ import {
 } from './send-push-lib.mjs';
 
 describe('notification preferences', () => {
-  it('suppresses disabled categories and keeps unspecified preferences enabled', () => {
+  it('keeps safety alerts on by default and silences everything else', () => {
+    expect(isNotificationEnabled({ type: 'hazard_alert' }, {})).toBe(true);
+    expect(isNotificationEnabled({ type: 'missing_pet_alert' }, {})).toBe(true);
+    expect(isNotificationEnabled({ type: 'booking_request' }, {})).toBe(false);
+    expect(isNotificationEnabled({ type: 'chat_message' }, {})).toBe(false);
+    expect(isNotificationEnabled({ type: 'community_event' }, {})).toBe(false);
+  });
+
+  it('honours enabled categories', () => {
+    expect(isNotificationEnabled({ type: 'booking_confirmed' }, { booking_updates: true })).toBe(
+      true
+    );
+    expect(isNotificationEnabled({ type: 'chat_message' }, { chat_messages: true })).toBe(true);
+    expect(isNotificationEnabled({ type: 'community_event' }, { community_posts: true })).toBe(
+      true
+    );
+  });
+
+  it('suppresses disabled categories', () => {
+    expect(isNotificationEnabled({ type: 'hazard_alert' }, { hazard_alerts: false })).toBe(false);
+    expect(isNotificationEnabled({ type: 'chat_message' }, { chat_messages: false })).toBe(false);
+  });
+
+  it('turns off every push when push is disabled', () => {
+    expect(isNotificationEnabled({ type: 'hazard_alert' }, { push_enabled: false })).toBe(false);
+  });
+
+  it('still understands the legacy category names', () => {
     expect(isNotificationEnabled({ type: 'hazard_alert' }, { hazards: false })).toBe(false);
-    expect(isNotificationEnabled({ type: 'community_event' }, { community: false })).toBe(false);
-    expect(isNotificationEnabled({ type: 'booking_request' }, { hazards: false })).toBe(true);
-    expect(
-      isNotificationEnabled(
-        { type: 'system' },
-        { hazards: false, bookings: false, community: false }
-      )
-    ).toBe(true);
+    expect(isNotificationEnabled({ type: 'booking_request' }, { bookings: true })).toBe(true);
+    expect(isNotificationEnabled({ type: 'community_event' }, { community: true })).toBe(true);
+  });
+
+  it('keeps unknown notification types enabled', () => {
+    expect(isNotificationEnabled({ type: 'system' }, { hazard_alerts: false })).toBe(true);
   });
 });
 

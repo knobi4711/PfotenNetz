@@ -6,28 +6,39 @@
 export const EXPO_PUSH_ENDPOINT = 'https://exp.host/--/api/v2/push/send';
 export const MAX_BATCH = 100;
 
+/**
+ * Schlüssel wie in `packages/shared/src/constants/notifications.ts` und im
+ * Datenbank-Default. Ältere Profile können noch `hazards`, `bookings` und
+ * `community` enthalten; diese Namen werden weiterhin gelesen.
+ */
+const SAFETY_TYPES = ['hazard_alert', 'hazard_resolved', 'missing_pet_alert', 'missing_pet_found'];
+const BOOKING_TYPES = [
+  'booking_request',
+  'booking_confirmed',
+  'booking_cancelled',
+  'tracking_started',
+  'tracking_milestone',
+  'tracking_ended',
+  'timebank_update',
+];
+const CHAT_TYPES = ['chat_message'];
+
+function prefEnabled(prefs, key, legacyKey, fallback) {
+  if (typeof prefs[key] === 'boolean') return prefs[key];
+  if (legacyKey && typeof prefs[legacyKey] === 'boolean') return prefs[legacyKey];
+  return fallback;
+}
+
 export function isNotificationEnabled(notification, preferences) {
   const prefs = preferences && typeof preferences === 'object' ? preferences : {};
-  if (
-    ['hazard_alert', 'hazard_resolved', 'missing_pet_alert', 'missing_pet_found'].includes(
-      notification.type
-    )
-  )
-    return prefs.hazards !== false;
-  if (
-    [
-      'booking_request',
-      'booking_confirmed',
-      'booking_cancelled',
-      'tracking_started',
-      'tracking_milestone',
-      'tracking_ended',
-      'timebank_update',
-      'chat_message',
-    ].includes(notification.type)
-  )
-    return prefs.bookings !== false;
-  if (notification.type === 'community_event') return prefs.community !== false;
+  if (prefs.push_enabled === false) return false;
+  if (SAFETY_TYPES.includes(notification.type))
+    return prefEnabled(prefs, 'hazard_alerts', 'hazards', true);
+  if (CHAT_TYPES.includes(notification.type)) return prefEnabled(prefs, 'chat_messages', null, false);
+  if (BOOKING_TYPES.includes(notification.type))
+    return prefEnabled(prefs, 'booking_updates', 'bookings', false);
+  if (notification.type === 'community_event')
+    return prefEnabled(prefs, 'community_posts', 'community', false);
   return true;
 }
 

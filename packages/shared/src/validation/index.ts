@@ -4,6 +4,7 @@ import {
   MIN_HAZARD_WARNING_RADIUS_KM,
   HAZARD_WARNING_RADIUS_KM,
 } from '../constants/geo';
+import { DEFAULT_NOTIFICATION_PREFERENCES } from '../constants/notifications';
 
 export const emailSchema = z.string().email('Ungültige E-Mail-Adresse').min(1).max(254);
 
@@ -86,12 +87,12 @@ export const userRoleSchema = z.enum(['user', 'helper', 'admin']);
 export const kiezRadiusSchema = z.enum(['0.5', '1.0', '1.5', '3.0']).transform(Number);
 
 export const notificationPreferencesSchema = z.object({
-  push_enabled: z.boolean().default(true),
-  email_enabled: z.boolean().default(true),
-  chat_messages: z.boolean().default(true),
-  booking_updates: z.boolean().default(true),
-  hazard_alerts: z.boolean().default(true),
-  community_posts: z.boolean().default(false),
+  push_enabled: z.boolean().default(DEFAULT_NOTIFICATION_PREFERENCES.push_enabled),
+  email_enabled: z.boolean().default(DEFAULT_NOTIFICATION_PREFERENCES.email_enabled),
+  hazard_alerts: z.boolean().default(DEFAULT_NOTIFICATION_PREFERENCES.hazard_alerts),
+  booking_updates: z.boolean().default(DEFAULT_NOTIFICATION_PREFERENCES.booking_updates),
+  chat_messages: z.boolean().default(DEFAULT_NOTIFICATION_PREFERENCES.chat_messages),
+  community_posts: z.boolean().default(DEFAULT_NOTIFICATION_PREFERENCES.community_posts),
 });
 
 export const createBookingSchema = z.object({

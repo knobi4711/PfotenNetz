@@ -3,6 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../types/database';
 import { registerWithEmail } from './registration';
 
+const LEGAL_VERSION = '2026-11-30';
+
 function clientWithSignUp(result: unknown) {
   const calls: unknown[] = [];
   const client = {
@@ -17,7 +19,7 @@ function clientWithSignUp(result: unknown) {
 }
 
 describe('registerWithEmail', () => {
-  it('passes the display name as trusted signup metadata for the profile trigger', async () => {
+  it('passes display name and accepted legal version as trusted signup metadata', async () => {
     const user = { id: 'user-1' };
     const { client, calls } = clientWithSignUp({ data: { user, session: null }, error: null });
 
@@ -25,13 +27,20 @@ describe('registerWithEmail', () => {
       displayName: 'Anna Beispiel',
       email: 'anna@example.com',
       password: 'sicheres-passwort',
+      legalVersion: LEGAL_VERSION,
     });
 
     expect(calls).toEqual([
       {
         email: 'anna@example.com',
         password: 'sicheres-passwort',
-        options: { data: { display_name: 'Anna Beispiel' } },
+        options: {
+          data: {
+            display_name: 'Anna Beispiel',
+            legal_version: LEGAL_VERSION,
+            age_confirmed: true,
+          },
+        },
       },
     ]);
     expect(result).toEqual({ user, session: null, emailConfirmationRequired: true });
@@ -47,6 +56,7 @@ describe('registerWithEmail', () => {
         displayName: 'Ben Beispiel',
         email: 'ben@example.com',
         password: 'sicheres-passwort',
+        legalVersion: LEGAL_VERSION,
       })
     ).resolves.toEqual({ user, session, emailConfirmationRequired: false });
   });
@@ -59,6 +69,7 @@ describe('registerWithEmail', () => {
       displayName: 'Cara Beispiel',
       email: 'cara@example.com',
       password: 'sicheres-passwort',
+      legalVersion: LEGAL_VERSION,
       emailRedirectTo: 'pfotennetz://callback',
     });
 
@@ -78,6 +89,7 @@ describe('registerWithEmail', () => {
         displayName: 'Anna Beispiel',
         email: 'anna@example.com',
         password: 'sicheres-passwort',
+        legalVersion: LEGAL_VERSION,
       })
     ).rejects.toBe(error);
   });

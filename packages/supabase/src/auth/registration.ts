@@ -5,6 +5,12 @@ export interface RegisterWithEmailInput {
   displayName: string;
   email: string;
   password: string;
+  /**
+   * Fassung der akzeptierten Rechtstexte. Wird im signUp-Metadatenfeld
+   * `legal_version` übergeben, damit der Datenbank-Trigger die Einwilligungen
+   * für Mindestalter, Nutzungsbedingungen und Datenschutz mitschreiben kann.
+   */
+  legalVersion: string;
   /** Optional redirect target for email confirmation (for example a native deep link). */
   emailRedirectTo?: string;
 }
@@ -17,7 +23,11 @@ export async function registerWithEmail(
     email: input.email,
     password: input.password,
     options: {
-      data: { display_name: input.displayName },
+      data: {
+        display_name: input.displayName,
+        legal_version: input.legalVersion,
+        age_confirmed: true,
+      },
       ...(input.emailRedirectTo ? { emailRedirectTo: input.emailRedirectTo } : {}),
     },
   });

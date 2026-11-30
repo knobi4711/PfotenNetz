@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
 import * as Linking from 'expo-linking';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSignUp } from '@pfotennetz/supabase';
+import { LEGAL_VERSION } from '@pfotennetz/shared';
 import { ActionButton, Card, ErrorBox, appFonts, usePalette } from '../../components/ui';
 import { friendlyAuthError } from '../../lib/auth-errors';
+import { webBaseUrl } from '../../lib/web-url';
 
 export default function RegisterScreen() {
   const c = usePalette();
@@ -14,7 +17,12 @@ export default function RegisterScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
+  const [ageAccepted, setAgeAccepted] = useState(false);
   const [formHint, setFormHint] = useState<string | null>(null);
+
+  const openLegal = (path: string) => {
+    void WebBrowser.openBrowserAsync(`${webBaseUrl()}${path}`).catch(() => undefined);
+  };
 
   const handleSignUp = () => {
     const trimmedName = displayName.trim();
@@ -35,12 +43,19 @@ export default function RegisterScreen() {
       setFormHint('Die Passwörter stimmen nicht überein.');
       return;
     }
+    if (!ageAccepted) {
+      setFormHint(
+        'Bitte bestätige, dass du mindestens 18 Jahre alt bist und die Rechtshinweise akzeptierst.'
+      );
+      return;
+    }
 
     setFormHint(null);
     signUp.mutate({
       displayName: trimmedName,
       email: trimmedEmail,
       password,
+      legalVersion: LEGAL_VERSION,
       emailRedirectTo: Linking.createURL('callback'),
     });
   };
@@ -161,6 +176,40 @@ export default function RegisterScreen() {
                 value={passwordConfirmation}
               />
 
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: ageAccepted }}
+                accessibilityLabel="Mindestens 18 Jahre alt und Rechtshinweise akzeptiert"
+                disabled={pending}
+                onPress={() => setAgeAccepted((current) => !current)}
+                style={styles.consentRow}
+              >
+                <Text style={[styles.checkbox, { color: ageAccepted ? c.primary : c.outline }]}>
+                  {ageAccepted ? '☑' : '☐'}
+                </Text>
+                <View style={styles.consentTextWrap}>
+                  <Text style={[styles.consentText, { color: c.onSurface }]}>
+                    Ich bin mindestens 18 Jahre alt und akzeptiere die{' '}
+                    <Text
+                      accessibilityRole="link"
+                      onPress={() => openLegal('/legal/terms')}
+                      style={[styles.consentLink, { color: c.primary }]}
+                    >
+                      Nutzungsbedingungen
+                    </Text>{' '}
+                    und die{' '}
+                    <Text
+                      accessibilityRole="link"
+                      onPress={() => openLegal('/legal/privacy')}
+                      style={[styles.consentLink, { color: c.primary }]}
+                    >
+                      Datenschutzhinweise
+                    </Text>
+                    .
+                  </Text>
+                </View>
+              </Pressable>
+
               {formHint !== null ? (
                 <Text
                   accessibilityRole="alert"
@@ -227,6 +276,11 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   hint: { fontFamily: appFonts.regular, fontSize: 13, lineHeight: 20, marginTop: 12 },
+  consentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 16 },
+  checkbox: { fontFamily: appFonts.regular, fontSize: 20, lineHeight: 24 },
+  consentTextWrap: { flex: 1 },
+  consentText: { fontFamily: appFonts.regular, fontSize: 13, lineHeight: 20 },
+  consentLink: { fontFamily: appFonts.bold, textDecorationLine: 'underline' },
   successTitle: { fontFamily: appFonts.extrabold, fontSize: 22, lineHeight: 30, marginBottom: 8 },
   successText: { fontFamily: appFonts.regular, fontSize: 15, lineHeight: 24, marginBottom: 12 },
   loginLink: { alignSelf: 'center', padding: 12 },
