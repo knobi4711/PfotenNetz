@@ -1,50 +1,72 @@
-# Push-Worker
+# Push-Versand und Aufbewahrung
 
-Der Worker `packages/supabase/send-push-notifications.mjs` arbeitet die Tabelle
-`notifications` ab (`push_sent = false`, Älteste zuerst, max. 100 pro Lauf).
+Beides läuft als Edge Function im selben Supabase-Projekt (`eu-west-1`) und wird
+von `pg_cron` angestoßen. Der frühere GitHub-Actions-Worker ist entfallen: dort
+lagen Service-Role-Key und Nutzerdaten auf US-Runnern.
 
-## Token-Arten
+| Aufgabe | Function | Zeitplan |
+| --- | --- | --- |
+| Push-Versand | `send-push` | alle 5 Minuten |
+| Aufbewahrungsfristen | `retention` | täglich 03:15 UTC |
 
-| Token                                       | Versand                                          | Voraussetzung                                                                                                |
-| ------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `ExponentPushToken[…]` / `ExpoPushToken[…]` | Expo Push API (`exp.host`)                       | EAS-`projectId` in `app.json` (`expo.extra.eas.projectId`), dann liefert die App automatisch Expo-Tokens     |
-| Nativer FCM/APNs-Token                      | **kein Versand** (braucht FCM-/APNs-Credentials) | Zeile wird als `data.push_skipped = "no-expo-token"` markiert, damit sie nicht in einer Retry-Schleife hängt |
+Quellcode: `supabase/functions/send-push`, `supabase/functions/retention`, reine
+Helfer in `supabase/functions/_shared/push.ts`. Migration:
+`supabase/migrations/20261130140000_cron_jobs.sql`.
 
-Ohne `projectId` registriert die App native Tokens (Fallback) – der Worker läuft,
-versendet aber nichts, bis Expo-Tokens vorhanden sind.
+## Einmalige Einrichtung
 
-## Lauf
+Die Cron-Aufrufe autorisieren sich mit dem Service-Role-Key aus dem Vault. Den
+Eintrag einmal im SQL-Editor des Projekts anlegen (niemals ins Repository):
 
-```powershell
-cd packages/supabase
-node send-push-notifications.mjs        # live
-$env:DRY_RUN = '1'; node send-push-notifications.mjs  # nur lesen + loggen
+```sql
+select vault.create_secret(
+  '<SERVICE_ROLE_KEY>',
+  'cron_function_key',
+  'Autorisierung für die Cron-Aufrufe der Edge Functions'
+);
 ```
 
-Benötigte Env (`packages/supabase/.env`): `SUPABASE_URL`,
-`SUPABASE_SERVICE_ROLE_KEY`, optional `EXPO_ACCESS_TOKEN` (höhere
-Expo-Quotas).
+Ohne dieses Secret antworten beide Functions mit `401` und es passiert nichts —
+kein Versand, keine Löschung. Die Jobs laufen dann sichtbar ins Leere
+(`select * from cron.job_run_details order by start_time desc limit 20;`).
 
-## Verhalten
+## Deployen
 
-- Expo-Tickets mit `DeviceNotRegistered` → Gerät wird deaktiviert
-  (`devices.is_active = false`).
-- Gefahrenmeldungen mit `data.hazard_id` öffnen per Standardklick oder
-  `OPEN_ALERT` direkt `/hazard/:id`; Vermisst-Tier-Pushes öffnen den
-  `/missing/radar`-Flow.
-- Abgelehnte Tickets (z. B. `MessageTooBig`) → `push_sent = true` mit
-  `data.push_error` (Retry würde nie helfen).
-- Netzwerkfehler beim Expo-Call → Zeile bleibt offen, Retry beim nächsten Lauf.
-- Empfohlenes Intervall: alle 1–5 Minuten (Cron / GitHub Actions, siehe
-  `.github/workflows/send-push.yml`).
+```powershell
+supabase functions deploy send-push retention --use-api
+supabase db push          # nur nötig, wenn sich die Migration ändert
+```
+
+`--use-api` bündelt serverseitig; Docker ist lokal nicht erforderlich.
+
+## Prüfen
+
+```sql
+-- Zeitpläne
+select jobname, schedule, active from cron.job;
+
+-- letzte Läufe inklusive HTTP-Status der Functions
+select status_code, content, start_time
+from net._http_response
+order by created desc
+limit 10;
+```
+
+Ein `200` mit `{"pending":…}` ist ein erfolgreicher Push-Lauf. `401` bedeutet:
+Vault-Secret fehlt.
+
+## Regeln im Versand
+
+- Gefahren- und Vermisst-Warnungen sind standardmäßig aktiv, alles andere ist
+  opt-in (`packages/shared/src/constants/notifications.ts`).
+- `push_enabled: false` stoppt jeden Versand.
+- Ohne Expo-Token wird eine Benachrichtigung als `push_skipped` markiert, statt
+  ewig liegen zu bleiben.
+- `DeviceNotRegistered` deaktiviert das Gerät.
+- Netzwerkfehler lassen die Zeile offen; der nächste Lauf versucht es erneut.
 
 ## Tests
 
 ```powershell
-cd pfotennetz
 pnpm --filter @pfotennetz/supabase test send-push.test.mjs
 ```
-
-Für GitHub Actions muss unter **Settings → Secrets and variables → Actions**
-mindestens das Repository-Secret `SUPABASE_SERVICE_ROLE_KEY` hinterlegt sein.
-`EXPO_ACCESS_TOKEN` ist nur bei aktivierter Expo Push Security erforderlich.

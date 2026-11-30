@@ -58,8 +58,8 @@ führt keine Zahlungen aus.
 - **Vergütung:** Zwei gleichberechtigte Optionen — Kiez-Stunden (Zeitbank-Ledger, serverseitig
   abgerechnet) und Euro-Betrag (nur erfasst und angezeigt, Zahlung bilateral).
 - **Kein** Analytics-, Crash- oder Werbe-SDK. **Keine** Payment-Integration.
-- **Kein** automatischer Löschjob; Aufbewahrungsfristen sind dokumentiert, aber nicht
-  durchgesetzt.
+- **Löschjobs:** `retention` räumt täglich auf (GPS 30 Tage, Sitzungen 12 Monate,
+  Verifizierungsdokumente 90 Tage, Geräte 180 Tage). Aktiv, sobald das Vault-Secret gesetzt ist.
 
 ---
 
@@ -120,9 +120,14 @@ manuelle Barrierefreiheitsprüfungen (Tastatur, Screenreader, Kontrast, Textverg
 
 ## 7. Betrieb
 
-- **Web:** Docker-Container auf dem NAS, Caddy-Reverse-Proxy, Deploy per SSH.
-  Nach jeder Mobilversion wird auch das Web neu gebaut und deployt, weil es die
+- **Web:** Docker-Container auf dem NAS mit `restart: unless-stopped`, Caddy-Reverse-Proxy,
+  Deploy per SSH. Nach jeder Mobilversion wird auch das Web neu gebaut und deployt, weil es die
   App-Version aus `apps/mobile/app.json` einbettet.
+- **Verfügbarkeit:** GitHub-Workflow `uptime.yml` prüft alle 15 Minuten `/`, `/impressum`,
+  `/legal/privacy` und `/account/delete` und meldet Ausfälle per Fehlschlag.
+- **Hintergrundaufgaben:** `send-push` (alle 5 Minuten) und `retention` (täglich 03:15 UTC)
+  laufen als Edge Functions im EU-Projekt, angestoßen per `pg_cron`/`pg_net`. Der Service-Role-Key
+  liegt als Vault-Secret `cron_function_key`; Details in `docs/push-worker.md`.
 - **Android:** Builds lokal über Gradle, Upload per Play-API. Kein EAS-Cloud-Build.
 - **Datenbank:** ausschließlich das verlinkte Remote-Supabase-Projekt. Kein lokaler Stack.
 

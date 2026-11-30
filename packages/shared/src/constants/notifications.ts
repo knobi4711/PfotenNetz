@@ -2,8 +2,8 @@
  * Push- und E-Mail-Einstellungen eines Profils.
  *
  * Die Schlüssel müssen überall identisch heißen: Datenbank-Default,
- * Profilformulare in Web und Mobile und der Push-Worker
- * (`packages/supabase/send-push-lib.mjs`). Frühere Fassungen nutzten
+ * Profilformulare in Web und Mobile und die Edge Function
+ * (`supabase/functions/_shared/push.ts`). Frühere Fassungen nutzten
  * `hazards`, `bookings` und `community`; diese Altlast wird beim Lesen
  * weiterhin verstanden.
  */

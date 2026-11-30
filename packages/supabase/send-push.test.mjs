@@ -9,7 +9,7 @@ import {
   partitionTokens,
   sanitizeData,
   summarizeDeliveries,
-} from './send-push-lib.mjs';
+} from '../../supabase/functions/_shared/push.ts';
 
 describe('notification preferences', () => {
   it('keeps safety alerts on by default and silences everything else', () => {

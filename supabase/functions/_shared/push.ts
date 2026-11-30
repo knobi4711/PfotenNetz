@@ -1,10 +1,23 @@
 /**
- * Pure, side-effect-free helpers for the push worker (send-push-notifications.mjs).
- * Kept dependency-free so they run under plain node AND vitest.
+ * Reine Helfer für den Push-Versand. Keine Deno- oder Node-Abhängigkeiten,
+ * damit sie sowohl in der Edge Function als auch in den Unit-Tests laufen.
  */
 
 export const EXPO_PUSH_ENDPOINT = 'https://exp.host/--/api/v2/push/send';
 export const MAX_BATCH = 100;
+
+type Preferences = Record<string, unknown> | null | undefined;
+
+type Notification = {
+  id: string;
+  user_id: string;
+  type: string;
+  title: string;
+  body: string;
+  data: unknown;
+};
+
+type Device = { user_id: string; push_token: string | null };
 
 /**
  * Schlüssel wie in `packages/shared/src/constants/notifications.ts` und im
@@ -23,14 +36,24 @@ const BOOKING_TYPES = [
 ];
 const CHAT_TYPES = ['chat_message'];
 
-function prefEnabled(prefs, key, legacyKey, fallback) {
-  if (typeof prefs[key] === 'boolean') return prefs[key];
-  if (legacyKey && typeof prefs[legacyKey] === 'boolean') return prefs[legacyKey];
+function prefEnabled(
+  prefs: Record<string, unknown>,
+  key: string,
+  legacyKey: string | null,
+  fallback: boolean
+): boolean {
+  const value = prefs[key];
+  if (typeof value === 'boolean') return value;
+  if (legacyKey && typeof prefs[legacyKey] === 'boolean') return prefs[legacyKey] as boolean;
   return fallback;
 }
 
-export function isNotificationEnabled(notification, preferences) {
-  const prefs = preferences && typeof preferences === 'object' ? preferences : {};
+export function isNotificationEnabled(
+  notification: { type: string },
+  preferences: Preferences
+): boolean {
+  const prefs: Record<string, unknown> =
+    preferences && typeof preferences === 'object' ? (preferences as Record<string, unknown>) : {};
   if (prefs.push_enabled === false) return false;
   if (SAFETY_TYPES.includes(notification.type))
     return prefEnabled(prefs, 'hazard_alerts', 'hazards', true);
@@ -42,7 +65,7 @@ export function isNotificationEnabled(notification, preferences) {
   return true;
 }
 
-export function isExpoPushToken(token) {
+export function isExpoPushToken(token: unknown): token is string {
   return (
     typeof token === 'string' &&
     (token.startsWith('ExponentPushToken[') || token.startsWith('ExpoPushToken[')) &&
@@ -51,22 +74,22 @@ export function isExpoPushToken(token) {
 }
 
 /** Groups active device tokens per user into expo-sendable vs native/other. */
-export function partitionTokens(devices) {
-  const expo = new Map();
-  const native = new Map();
-  for (const d of devices ?? []) {
-    if (!d || typeof d.push_token !== 'string' || d.push_token.length === 0) continue;
-    const target = isExpoPushToken(d.push_token) ? expo : native;
-    if (!target.has(d.user_id)) target.set(d.user_id, []);
-    target.get(d.user_id).push(d.push_token);
+export function partitionTokens(devices: Device[] | null | undefined) {
+  const expo = new Map<string, string[]>();
+  const native = new Map<string, string[]>();
+  for (const device of devices ?? []) {
+    if (!device || typeof device.push_token !== 'string' || device.push_token.length === 0) continue;
+    const target = isExpoPushToken(device.push_token) ? expo : native;
+    if (!target.has(device.user_id)) target.set(device.user_id, []);
+    target.get(device.user_id)!.push(device.push_token);
   }
   return { expo, native };
 }
 
 /** Only plain JSON values travel inside an Expo push payload. */
-export function sanitizeData(data) {
+export function sanitizeData(data: unknown): Record<string, unknown> {
   if (typeof data !== 'object' || data === null || Array.isArray(data)) return {};
-  const out = {};
+  const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(data)) {
     if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
       out[key] = value;
@@ -76,8 +99,8 @@ export function sanitizeData(data) {
       value !== null &&
       !Array.isArray(value)
     ) {
-      const actionUrls = {};
-      for (const [action, url] of Object.entries(value)) {
+      const actionUrls: Record<string, string> = {};
+      for (const [action, url] of Object.entries(value as Record<string, unknown>)) {
         if (
           typeof url === 'string' &&
           url.startsWith('/') &&
@@ -93,8 +116,10 @@ export function sanitizeData(data) {
   return out;
 }
 
-export function buildExpoMessage(notification, token) {
-  const data = { ...sanitizeData(notification.data) };
+export function buildExpoMessage(notification: Notification, token: string) {
+  const data: Record<string, unknown> = {
+    ...sanitizeData(notification.data),
+  };
   const bookingId = typeof data.booking_id === 'string' ? data.booking_id : null;
   if (
     [
@@ -137,13 +162,13 @@ export function buildExpoMessage(notification, token) {
   } else if (notification.type === 'community_event') {
     data.categoryIdentifier = 'community';
   }
-  const message = {
+  const message: Record<string, unknown> = {
     to: token,
     title: notification.title,
     body: notification.body,
     data: sanitizeData(data),
   };
-  if (notification.data && typeof notification.data.url === 'string') {
+  if (notification.data && typeof (notification.data as Record<string, unknown>).url === 'string') {
     message.channelId = 'default';
   }
   if (typeof data.categoryIdentifier === 'string') {
@@ -152,14 +177,14 @@ export function buildExpoMessage(notification, token) {
   return message;
 }
 
-export function buildExpoMessages(notification, tokens) {
+export function buildExpoMessages(notification: Notification, tokens: string[]) {
   return [...new Set(tokens ?? [])].map((token) => buildExpoMessage(notification, token));
 }
 
 /** Splits an array into chunks of at most MAX_BATCH (Expo limit). */
-export function chunk(messages, size = MAX_BATCH) {
-  const out = [];
-  for (let i = 0; i < messages.length; i += size) out.push(messages.slice(i, i + size));
+export function chunk<T>(items: T[], size = MAX_BATCH): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
   return out;
 }
 
@@ -168,31 +193,47 @@ export function chunk(messages, size = MAX_BATCH) {
  * Returns { sent, failed, deadTokens } where deadTokens are tokens Expo
  * reports as DeviceNotRegistered (safe to deactivate).
  */
-export function mapTickets(messages, tickets) {
-  const sent = [];
-  const failed = [];
-  const deadTokens = [];
+export function mapTickets(
+  messages: Array<Record<string, unknown> & { _notificationId?: string }>,
+  tickets: Array<{ status?: string; message?: string; details?: { error?: string } }>
+) {
+  const sent: Array<{ notificationId: string; token: string }> = [];
+  const failed: Array<{ notificationId: string; token: string; error: string }> = [];
+  const deadTokens: string[] = [];
   tickets.forEach((ticket, index) => {
     const message = messages[index];
     if (!message) return;
     if (ticket && ticket.status === 'ok') {
-      sent.push({ notificationId: message._notificationId, token: message.to });
+      sent.push({
+        notificationId: String(message._notificationId),
+        token: String(message.to),
+      });
     } else {
       const code = ticket?.details?.error ?? ticket?.message ?? 'unknown';
-      failed.push({ notificationId: message._notificationId, token: message.to, error: code });
-      if (code === 'DeviceNotRegistered') deadTokens.push(message.to);
+      failed.push({
+        notificationId: String(message._notificationId),
+        token: String(message.to),
+        error: String(code),
+      });
+      if (code === 'DeviceNotRegistered') deadTokens.push(String(message.to));
     }
   });
   return { sent, failed, deadTokens };
 }
 
-export function summarizeDeliveries(sent, failed) {
-  const byNotification = new Map();
-  const entry = (notificationId) => {
+export function summarizeDeliveries(
+  sent: Array<{ notificationId: string; token: string }>,
+  failed: Array<{ notificationId: string; token: string; error: string }>
+) {
+  const byNotification = new Map<
+    string,
+    { notificationId: string; sentTokens: string[]; failures: Array<{ token: string; error: string }> }
+  >();
+  const entry = (notificationId: string) => {
     if (!byNotification.has(notificationId)) {
       byNotification.set(notificationId, { notificationId, sentTokens: [], failures: [] });
     }
-    return byNotification.get(notificationId);
+    return byNotification.get(notificationId)!;
   };
   for (const delivery of sent ?? []) {
     entry(delivery.notificationId).sentTokens.push(delivery.token);

@@ -1,0 +1,30 @@
+name: Uptime
+
+# Der Web-Container läuft auf einem privaten NAS. Fällt er aus, merkt es sonst
+# niemand. Dieser Lauf prüft die öffentlich erreichbaren Pflichtseiten und
+# schlägt fehl, was GitHub per Mail meldet.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Öffentliche Seiten prüfen
+        run: |
+          set -euo pipefail
+          for path in / /impressum /legal/privacy /account/delete; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 --retry 2 --retry-delay 5 "https://pfotennetz.app${path}")
+            echo "GET ${path} → ${code}"
+            if [ "${code}" != "200" ]; then
+              echo "::error::https://pfotennetz.app${path} antwortet mit ${code}"
+              exit 1
+            fi
+          done
