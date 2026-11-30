@@ -304,6 +304,71 @@ bleiben unberührt.
 - Die fehlenden DELETE-Policies für Chat-Medien und Sichtungsfotos ergänzt
   `20261128130000_storage_delete_policies.sql`.
 
+## 6e. Store-Eintrag
+
+Texte für „Hauptstore-Eintrag" in der Play Console. Deutsch, weil die App deutsch ist.
+
+**App-Name (max. 30 Zeichen):**
+
+```text
+PfotenNetz – Tierbetreuung
+```
+
+**Kurzbeschreibung (max. 80 Zeichen):**
+
+```text
+Betreuung in der Nachbarschaft: Gassi, Füttern, Urlaub – mit Warnungen und Notfallkarte.
+```
+
+**Vollständige Beschreibung (max. 4000 Zeichen):**
+
+```text
+PfotenNetz verbindet Tierhalter:innen mit Helfer:innen in der Nachbarschaft. Du brauchst jemanden
+für die Mittagsrunde, eine Vertretung im Urlaub oder Unterstützung bei der Fütterung – und findest
+Menschen in deiner Umgebung, die genau das übernehmen.
+
+BETREUUNG ORGANISIEREN
+• Helfer:innen in deiner Umgebung finden, gefiltert nach Tierart, Betreuungsart und Wochentag
+• Anfragen mit Zeitraum, Betreuungsort und Hinweisen stellen – auch für mehrere Tiere auf einmal
+• Wiederkehrende Anfragen als Vorlage speichern
+• Privater Chat vor und während der Betreuung
+• Abrechnung über Nachbarschaftsstunden oder eine freiwillige Vergütung; die App führt selbst
+  keine Zahlungen aus
+
+SICHERHEIT IM BLICK
+• Gefahrenradar: Giftköder, Scherben und andere Gefahren in deiner Umgebung
+• Vermisstmeldungen mit Sichtungshinweisen aus der Nachbarschaft
+• Live-Karte während einer laufenden Betreuung – nur für die Tierhalter:in dieser Buchung sichtbar
+• Sicherheitszone mit Hinweis, wenn der vereinbarte Radius verlassen wird
+• Digitale Notfallkarte mit Chipnummer, Medikamenten, Allergien und Tierarztkontakt, offline
+  verfügbar und als zeitlich begrenzter Link teilbar
+
+NACHBARSCHAFT
+• Community-Treffen und gemeinsame Runden
+• Tauschbörse für Futter, Zubehör und Transportboxen
+
+VERTRAUEN
+• Helfer:innen weisen Identität und Tierhalterhaftpflicht nach und werden vor der Freigabe geprüft
+• Profile melden, Nutzer:innen blockieren, Moderation durch die Administration
+
+Wichtig zu wissen:
+• Die Nutzung ist Personen ab 18 Jahren vorbehalten.
+• PfotenNetz vermittelt Kontakte und ist nicht Vertragspartei einer Betreuung.
+• Für den Live-Standort ist eine Berechtigung „Standort immer erlauben" erforderlich; sie wird nur
+  während einer ausdrücklich gestarteten Betreuung genutzt.
+• Keine Werbung, keine Analyse, kein Verkauf von Daten.
+```
+
+**Weitere Angaben**
+
+- Kategorie: Lifestyle
+- Kontakt-E-Mail: `hallo@pfotennetz.app`
+- Website: `https://pfotennetz.app`
+- Datenschutz: `https://pfotennetz.app/legal/privacy`
+- Konto-Löschung: `https://pfotennetz.app/account/delete`
+- Zielgruppe: 18+
+- Keine In-App-Käufe, keine Werbung
+
 ## 7. Ablauf nach einer Ablehnung
 
 1. Deklaration, Prüfer-Anleitung und Video anhand dieser Datei korrigieren.
