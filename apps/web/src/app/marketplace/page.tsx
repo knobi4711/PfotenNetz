@@ -7,6 +7,9 @@ import {
   useCreateMarketplaceListing,
   useCurrentUser,
   useMarketplaceListings,
+  useMyMarketplaceInquiries,
+  useOwnMarketplaceInquiries,
+  useRespondToMarketplaceInquiry,
   useSetMarketplaceListingStatus,
   type MarketplaceListingKind,
   type MarketplaceListingWithOwner,
@@ -282,6 +285,149 @@ function ListingCard({
   );
 }
 
+function InquiryReply({
+  inquiryId,
+  currentResponse,
+  onDone,
+}: {
+  inquiryId: string;
+  currentResponse: string | null;
+  onDone: () => void;
+}) {
+  const respond = useRespondToMarketplaceInquiry();
+  const [text, setText] = useState(currentResponse ?? '');
+  return (
+    <div className="mt-3">
+      <label className="text-sm font-bold" htmlFor={`reply-${inquiryId}`}>
+        Antwort an die anfragende Person
+      </label>
+      <textarea
+        id={`reply-${inquiryId}`}
+        className="input mt-2 min-h-20"
+        maxLength={1000}
+        placeholder="z. B. „Passt, du kannst die Box am Samstag abholen. Schreib mir kurz, wann es dir passt.“"
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+      />
+      <button
+        type="button"
+        className="btn-primary mt-2"
+        disabled={respond.isPending || text.trim().length < 2}
+        onClick={() => respond.mutate({ inquiryId, response: text }, { onSuccess: onDone })}
+      >
+        {currentResponse ? 'Antwort aktualisieren' : 'Antwort senden'}
+      </button>
+      {respond.isError ? (
+        <p role="alert" className="mt-2 text-sm text-red-700">
+          {respond.error.message}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function OwnInquiries() {
+  const inquiries = useOwnMarketplaceInquiries();
+  const [openId, setOpenId] = useState<string | null>(null);
+  if (inquiries.isPending) return null;
+  if (inquiries.isError) {
+    return (
+      <p
+        role="alert"
+        className="mt-6 rounded-xl bg-error-container p-4 text-sm text-on-error-container"
+      >
+        Anfragen konnten nicht geladen werden: {inquiries.error.message}
+      </p>
+    );
+  }
+  if (!inquiries.data?.length) return null;
+  const open = inquiries.data.filter((inquiry) => inquiry.status === 'pending').length;
+  return (
+    <section className="card mt-6 p-6">
+      <h2 className="text-xl font-extrabold">Anfragen zu deinen Angeboten</h2>
+      <p className="mt-1 text-sm text-on-surface-variant">
+        {open > 0
+          ? `${open} ${open === 1 ? 'Anfrage wartet' : 'Anfragen warten'} auf eine Antwort.`
+          : 'Alle Anfragen sind beantwortet.'}
+      </p>
+      <ul className="mt-4 space-y-3">
+        {inquiries.data.map((inquiry) => (
+          <li key={inquiry.inquiry_id} className="rounded-xl border border-outline-variant/40 p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className="font-bold">
+                {inquiry.listing_title}
+                <span className="ml-2 text-sm font-normal text-on-surface-variant">
+                  von {inquiry.requester_name}
+                </span>
+              </p>
+              <span className="text-sm text-on-surface-variant">
+                {new Date(inquiry.created_at).toLocaleDateString('de-DE')}
+                {inquiry.status === 'answered' ? ' · beantwortet' : ' · offen'}
+              </span>
+            </div>
+            <p className="mt-2 text-sm">{inquiry.message}</p>
+            {inquiry.response && openId !== inquiry.inquiry_id ? (
+              <p className="mt-2 rounded-lg bg-surface-container-low p-3 text-sm">
+                <strong>Deine Antwort:</strong> {inquiry.response}
+              </p>
+            ) : null}
+            {openId === inquiry.inquiry_id ? (
+              <InquiryReply
+                inquiryId={inquiry.inquiry_id}
+                currentResponse={inquiry.response ?? null}
+                onDone={() => setOpenId(null)}
+              />
+            ) : (
+              <button
+                type="button"
+                className="btn-ghost mt-2"
+                onClick={() => setOpenId(inquiry.inquiry_id)}
+              >
+                {inquiry.response ? 'Antwort ändern' : 'Antworten'}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function MyInquiries() {
+  const inquiries = useMyMarketplaceInquiries();
+  if (inquiries.isPending || !inquiries.data?.length) return null;
+  return (
+    <section className="card mt-6 p-6">
+      <h2 className="text-xl font-extrabold">Deine Anfragen</h2>
+      <ul className="mt-4 space-y-3">
+        {inquiries.data.map((inquiry) => (
+          <li key={inquiry.inquiry_id} className="rounded-xl border border-outline-variant/40 p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className="font-bold">
+                {inquiry.listing_title}
+                <span className="ml-2 text-sm font-normal text-on-surface-variant">
+                  von {inquiry.owner_name}
+                </span>
+              </p>
+              <span className="text-sm text-on-surface-variant">
+                {inquiry.status === 'answered' ? 'beantwortet' : 'noch offen'}
+              </span>
+            </div>
+            <p className="mt-2 text-sm text-on-surface-variant">
+              Deine Nachricht: {inquiry.message}
+            </p>
+            {inquiry.response ? (
+              <p className="mt-2 rounded-lg bg-surface-container-low p-3 text-sm">
+                <strong>Antwort:</strong> {inquiry.response}
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function MarketplacePage() {
   const user = useCurrentUser();
   const [kind, setKind] = useState<MarketplaceListingKind | undefined>();
@@ -313,6 +459,12 @@ export default function MarketplacePage() {
           {showCreate ? 'Formular schließen' : 'Angebot oder Gesuch einstellen'}
         </button>
         {showCreate ? <CreateListingForm onCreated={() => setShowCreate(false)} /> : null}
+        {user.data ? (
+          <>
+            <OwnInquiries />
+            <MyInquiries />
+          </>
+        ) : null}
         <div className="mt-8 grid gap-3 rounded-2xl bg-surface-container-low p-4 md:grid-cols-[1fr_auto_auto]">
           <input
             aria-label="Tauschbörse durchsuchen"

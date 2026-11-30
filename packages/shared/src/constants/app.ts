@@ -21,7 +21,7 @@ export const API_TIMEOUT = 30000;
 export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
-export const TRUST_LEVELS = ['basic', 'bronze', 'silver', 'gold'] as const;
+export const TRUST_LEVELS = ['basic', 'silver'] as const;
 export const USER_ROLES = ['user', 'helper', 'admin'] as const;
 
 export const BOOKING_TYPES = ['walk', 'feeding', 'play', 'vacation', 'daycare', 'ride'] as const;

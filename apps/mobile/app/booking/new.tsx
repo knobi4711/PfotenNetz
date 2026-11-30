@@ -894,7 +894,7 @@ export default function NewBookingScreen() {
               ? 'Preis in €'
               : currency === 'PER_VISIT'
                 ? 'Preis pro Besuch in €'
-                : 'Stunden als Richtwert (0 = Gefallen ohne Abrechnung)'}
+                : 'Stunden als Richtwert (0 = Gefallen ohne Vergütung)'}
           </Text>
           <TextInput
             accessibilityLabel={currency === 'KIEZ_HOURS' ? 'Anzahl Stunden' : 'Preis in Euro'}

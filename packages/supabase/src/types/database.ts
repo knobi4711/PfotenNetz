@@ -983,6 +983,8 @@ export type Database = {
           listing_id: string;
           message: string;
           requester_id: string;
+          responded_at: string | null;
+          response: string | null;
           status: string;
           updated_at: string;
         };
@@ -992,6 +994,8 @@ export type Database = {
           listing_id: string;
           message: string;
           requester_id: string;
+          responded_at?: string | null;
+          response?: string | null;
           status?: string;
           updated_at?: string;
         };
@@ -1001,6 +1005,8 @@ export type Database = {
           listing_id?: string;
           message?: string;
           requester_id?: string;
+          responded_at?: string | null;
+          response?: string | null;
           status?: string;
           updated_at?: string;
         };
@@ -2269,6 +2275,7 @@ export type Database = {
           id: string;
         }[];
       };
+      cron_function_authorization: { Args: never; Returns: string };
       current_user_location: { Args: never; Returns: unknown };
       delete_own_account: { Args: never; Returns: undefined };
       disablelongtransactions: { Args: never; Returns: string };
@@ -2868,6 +2875,36 @@ export type Database = {
           trust_level: string;
         }[];
       };
+      list_my_marketplace_inquiries: {
+        Args: never;
+        Returns: {
+          created_at: string;
+          inquiry_id: string;
+          listing_id: string;
+          listing_kind: string;
+          listing_title: string;
+          message: string;
+          owner_name: string;
+          responded_at: string;
+          response: string;
+          status: string;
+        }[];
+      };
+      list_own_marketplace_inquiries: {
+        Args: never;
+        Returns: {
+          created_at: string;
+          inquiry_id: string;
+          listing_id: string;
+          listing_kind: string;
+          listing_title: string;
+          message: string;
+          requester_name: string;
+          responded_at: string;
+          response: string;
+          status: string;
+        }[];
+      };
       longtransactionsenabled: { Args: never; Returns: boolean };
       nearby_helper_count: { Args: never; Returns: number };
       populate_geometry_columns:
@@ -2958,6 +2995,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      respond_marketplace_inquiry: {
+        Args: { p_inquiry_id: string; p_response: string };
+        Returns: undefined;
       };
       revoke_emergency_card_link: { Args: { p_id: string }; Returns: undefined };
       save_own_private_address: {

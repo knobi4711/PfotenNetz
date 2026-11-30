@@ -24,6 +24,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useEffect, useRef } from 'react';
 import { WebHeader } from '../../components/WebHeader';
+import { BlockUserButton } from '../../components/BlockUserButton';
 import { MAP_TILE_ATTRIBUTION, MAP_TILE_URL } from '../../lib/map-tiles';
 
 const SPECIES = [
@@ -236,8 +237,7 @@ function FavoriteHelperCard({
               {helper.display_name}
             </span>
             <span className="block text-sm text-on-surface-variant">
-              {helper.trust_level === 'gold' ? 'Gold-verifiziert' : 'Verifiziert'} ·{' '}
-              {formatFavoriteDistance(helper.distance_km)}
+              Verifiziert · {formatFavoriteDistance(helper.distance_km)}
             </span>
           </span>
         </div>
@@ -291,9 +291,7 @@ function HelperCard({
             </span>
             <span>
               <span className="block font-extrabold text-on-surface">{helper.display_name}</span>
-              <span className="text-sm text-on-surface-variant">
-                {helper.trust_level === 'gold' ? 'Gold-verifiziert' : 'Verifiziert'}
-              </span>
+              <span className="text-sm text-on-surface-variant">Verifiziert</span>
             </span>
           </div>
           <span className="text-sm font-bold text-primary">
@@ -670,6 +668,10 @@ export default function ExplorePage() {
                   >
                     {reportOpen ? 'Meldung schließen' : 'Profil melden'}
                   </button>
+                  <BlockUserButton
+                    userId={selected.helper_id}
+                    displayName={selected.display_name}
+                  />
                   {reportOpen ? (
                     <div className="mt-4 rounded-xl border border-error/30 bg-error-container/40 p-4">
                       <p className="text-sm font-bold text-on-error-container">

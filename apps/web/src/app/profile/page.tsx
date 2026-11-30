@@ -23,6 +23,7 @@ import {
   type GeocodingResult,
 } from '@pfotennetz/shared';
 import { WebHeader } from '../../components/WebHeader';
+import { BlockedUsersCard } from '../../components/BlockedUsersCard';
 import { AvailabilityManager } from '../../components/AvailabilityManager';
 import { openOnboarding } from '../../lib/onboarding';
 import Image from 'next/image';
@@ -556,6 +557,7 @@ export default function ProfilePage() {
                 </p>
               </section>
               <AvailabilityManager />
+              <BlockedUsersCard />
               <section className="card p-7">
                 <h2 className="text-xl font-extrabold text-on-surface">Benachrichtigungen</h2>
                 <p className="mt-2 text-sm text-on-surface-variant">

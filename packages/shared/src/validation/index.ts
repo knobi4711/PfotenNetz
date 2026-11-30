@@ -81,7 +81,7 @@ export const hazardStatusSchema = z.enum([
   'rejected',
 ]);
 
-export const trustLevelSchema = z.enum(['basic', 'bronze', 'silver', 'gold']);
+export const trustLevelSchema = z.enum(['basic', 'silver']);
 export const userRoleSchema = z.enum(['user', 'helper', 'admin']);
 
 export const kiezRadiusSchema = z.enum(['0.5', '1.0', '1.5', '3.0']).transform(Number);

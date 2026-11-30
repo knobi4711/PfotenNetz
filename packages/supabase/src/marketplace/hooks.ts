@@ -5,7 +5,10 @@ import {
   createMarketplaceInquiry,
   createMarketplaceListing,
   fetchMarketplaceListings,
+  fetchMyMarketplaceInquiries,
+  fetchOwnMarketplaceInquiries,
   fetchOwnMarketplaceListings,
+  respondToMarketplaceInquiry,
   setMarketplaceListingStatus,
 } from './queries';
 
@@ -51,8 +54,38 @@ export function useSetMarketplaceListingStatus() {
 
 export function useCreateMarketplaceInquiry() {
   const client = getSupabaseClient();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: { listingId: string; message: string }) =>
       createMarketplaceInquiry(client, input.listingId, input.message),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: marketplaceKeys.myInquiries }),
+  });
+}
+
+/** Anfragen zu den eigenen Angeboten. */
+export function useOwnMarketplaceInquiries() {
+  const client = getSupabaseClient();
+  return useQuery({
+    queryKey: marketplaceKeys.inquiries,
+    queryFn: () => fetchOwnMarketplaceInquiries(client),
+  });
+}
+
+/** Eigene Anfragen inklusive Antwort der Besitzer:in. */
+export function useMyMarketplaceInquiries() {
+  const client = getSupabaseClient();
+  return useQuery({
+    queryKey: marketplaceKeys.myInquiries,
+    queryFn: () => fetchMyMarketplaceInquiries(client),
+  });
+}
+
+export function useRespondToMarketplaceInquiry() {
+  const client = getSupabaseClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { inquiryId: string; response: string }) =>
+      respondToMarketplaceInquiry(client, input.inquiryId, input.response),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: marketplaceKeys.inquiries }),
   });
 }

@@ -161,8 +161,7 @@ export function buildExpoMessage(notification: Notification, token: string) {
     }
   } else if (notification.type === 'community_event') {
     data.categoryIdentifier = 'community';
-  }
-  const message: Record<string, unknown> = {
+  }  const message: Record<string, unknown> = {
     to: token,
     title: notification.title,
     body: notification.body,

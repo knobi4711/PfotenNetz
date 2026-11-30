@@ -5,6 +5,10 @@ export type MarketplaceListing = Database['public']['Tables']['marketplace_listi
 export type MarketplaceListingKind = Database['public']['Enums']['marketplace_listing_kind'];
 export type MarketplaceListingStatus = Database['public']['Enums']['marketplace_listing_status'];
 export type MarketplaceInquiry = Database['public']['Tables']['marketplace_inquiries']['Row'];
+export type MarketplaceInquiryForOwner =
+  Database['public']['Functions']['list_own_marketplace_inquiries']['Returns'][number];
+export type MarketplaceInquiryForRequester =
+  Database['public']['Functions']['list_my_marketplace_inquiries']['Returns'][number];
 
 export interface MarketplaceListingWithOwner extends MarketplaceListing {
   owner: { id: string; display_name: string | null; avatar_url: string | null } | null;
@@ -160,4 +164,38 @@ export async function createMarketplaceInquiry(
     .single();
   if (error) throw error;
   return data;
+}
+
+/** Anfragen zu den eigenen Angeboten, jüngste zuerst. */
+export async function fetchOwnMarketplaceInquiries(
+  client: SupabaseClient<Database>
+): Promise<MarketplaceInquiryForOwner[]> {
+  const { data, error } = await client.rpc('list_own_marketplace_inquiries');
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** Eigene Anfragen an fremde Angebote, samt Antwort der Besitzer:in. */
+export async function fetchMyMarketplaceInquiries(
+  client: SupabaseClient<Database>
+): Promise<MarketplaceInquiryForRequester[]> {
+  const { data, error } = await client.rpc('list_my_marketplace_inquiries');
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** Antwortet als Besitzer:in auf eine Anfrage. */
+export async function respondToMarketplaceInquiry(
+  client: SupabaseClient<Database>,
+  inquiryId: string,
+  response: string
+): Promise<void> {
+  const trimmed = response.trim();
+  if (trimmed.length < 2) throw new Error('Bitte schreibe eine kurze Antwort.');
+  if (trimmed.length > 1000) throw new Error('Die Antwort ist zu lang (max. 1000 Zeichen).');
+  const { error } = await client.rpc('respond_marketplace_inquiry', {
+    p_inquiry_id: inquiryId,
+    p_response: trimmed,
+  });
+  if (error) throw error;
 }

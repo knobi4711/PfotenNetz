@@ -92,7 +92,7 @@ function BookingCard({
               : new Date(booking.end_at).toLocaleString('de-DE')}
         </span>
         <span>
-          <strong className="block text-on-surface">Abrechnung</strong>
+          <strong className="block text-on-surface">Vergütung</strong>
           {booking.currency === 'KIEZ_HOURS'
             ? `${booking.price_kiez_hours ?? 0} Std.${compensationGuidelineSuffix(booking.currency)}`
             : `${((booking.price_eur_cents ?? 0) / 100).toFixed(2).replace('.', ',')} €${booking.currency === 'PER_VISIT' ? ' pro Besuch' : ''}`}

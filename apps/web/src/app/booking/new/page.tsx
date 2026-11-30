@@ -660,7 +660,7 @@ function NewBookingForm() {
                 ? 'Preis in €'
                 : currency === 'PER_VISIT'
                   ? 'Preis pro Besuch in €'
-                  : 'Stunden als Richtwert (0 = Gefallen ohne Abrechnung)'}
+                  : 'Stunden als Richtwert (0 = Gefallen ohne Vergütung)'}
               <input
                 className="input mt-1"
                 type="number"

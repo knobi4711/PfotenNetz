@@ -8,6 +8,9 @@ import {
   useCreateMarketplaceListing,
   useCurrentUser,
   useMarketplaceListings,
+  useMyMarketplaceInquiries,
+  useOwnMarketplaceInquiries,
+  useRespondToMarketplaceInquiry,
   useSetMarketplaceListingStatus,
   type MarketplaceListingKind,
   type MarketplaceListingWithOwner,
@@ -134,6 +137,112 @@ function ListingCard({
   );
 }
 
+function InquiryInbox() {
+  const c = usePalette();
+  const own = useOwnMarketplaceInquiries();
+  const mine = useMyMarketplaceInquiries();
+  const respond = useRespondToMarketplaceInquiry();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [reply, setReply] = useState('');
+
+  const startReply = (inquiryId: string, current: string | null) => {
+    setOpenId(inquiryId);
+    setReply(current ?? '');
+  };
+
+  const submit = () => {
+    if (!openId || reply.trim().length < 2) return;
+    respond.mutate(
+      { inquiryId: openId, response: reply },
+      {
+        onSuccess: () => {
+          setOpenId(null);
+          setReply('');
+        },
+      }
+    );
+  };
+
+  if (own.isPending || mine.isPending) return null;
+
+  return (
+    <>
+      {own.data?.length ? (
+        <Card>
+          <SectionTitle>Anfragen zu deinen Angeboten</SectionTitle>
+          {own.data.map((inquiry) => (
+            <View key={inquiry.inquiry_id} style={styles.inquiry}>
+              <Text style={[styles.inquiryTitle, { color: c.onSurface }]}>
+                {inquiry.listing_title} · {inquiry.requester_name}
+              </Text>
+              <Text style={[styles.inquiryBody, { color: c.onSurfaceVariant }]}>
+                {inquiry.message}
+              </Text>
+              {inquiry.response && openId !== inquiry.inquiry_id ? (
+                <Text style={[styles.inquiryResponse, { color: c.onSurface }]}>
+                  Deine Antwort: {inquiry.response}
+                </Text>
+              ) : null}
+              {openId === inquiry.inquiry_id ? (
+                <>
+                  <TextInput
+                    accessibilityLabel="Antwort an die anfragende Person"
+                    multiline
+                    maxLength={1000}
+                    onChangeText={setReply}
+                    placeholder="Kurze Antwort, z. B. Abholung am Samstag"
+                    placeholderTextColor={c.placeholder}
+                    style={[
+                      styles.input,
+                      styles.replyInput,
+                      {
+                        backgroundColor: c.surfaceContainerLow,
+                        borderColor: c.outlineVariant,
+                        color: c.onSurface,
+                      },
+                    ]}
+                    value={reply}
+                  />
+                  <ActionButton
+                    title={respond.isPending ? 'Wird gesendet …' : 'Antwort senden'}
+                    pending={respond.isPending}
+                    onPress={submit}
+                  />
+                </>
+              ) : (
+                <ActionButton
+                  title={inquiry.response ? 'Antwort ändern' : 'Antworten'}
+                  variant="secondary"
+                  onPress={() => startReply(inquiry.inquiry_id, inquiry.response)}
+                />
+              )}
+              {respond.isError ? <ErrorBox message={respond.error.message} /> : null}
+            </View>
+          ))}
+        </Card>
+      ) : null}
+      {mine.data?.length ? (
+        <Card>
+          <SectionTitle>Deine Anfragen</SectionTitle>
+          {mine.data.map((inquiry) => (
+            <View key={inquiry.inquiry_id} style={styles.inquiry}>
+              <Text style={[styles.inquiryTitle, { color: c.onSurface }]}>
+                {inquiry.listing_title} · {inquiry.owner_name}
+              </Text>
+              <Text style={[styles.inquiryBody, { color: c.onSurfaceVariant }]}>
+                {inquiry.message}
+              </Text>
+              <Text style={[styles.inquiryBody, { color: c.onSurface }]}>
+                {inquiry.response ? `Antwort: ${inquiry.response}` : 'Noch keine Antwort'}
+              </Text>
+            </View>
+          ))}
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
 export default function MarketplaceScreen() {
   const c = usePalette();
   const user = useCurrentUser();
@@ -199,6 +308,7 @@ export default function MarketplaceScreen() {
         variant="secondary"
         onPress={() => setShowCreate((value) => !value)}
       />
+      <InquiryInbox />
       {showCreate ? (
         <Card>
           <SectionTitle>Neuer Eintrag</SectionTitle>
@@ -359,6 +469,11 @@ const styles = StyleSheet.create({
   price: { fontFamily: appFonts.extrabold, fontSize: 14 },
   exchange: { fontFamily: appFonts.semibold, fontSize: 13, marginTop: 10 },
   owner: { fontFamily: appFonts.regular, fontSize: 11, marginTop: 12 },
+  inquiry: { marginTop: 14, gap: 6 },
+  inquiryTitle: { fontFamily: appFonts.bold, fontSize: 14 },
+  inquiryBody: { fontFamily: appFonts.regular, fontSize: 13, lineHeight: 19 },
+  inquiryResponse: { fontFamily: appFonts.regular, fontSize: 13, lineHeight: 19 },
+  replyInput: { minHeight: 72, textAlignVertical: 'top' },
   actions: { gap: 4 },
   success: { fontFamily: appFonts.bold, fontSize: 13, marginTop: 6 },
   label: {

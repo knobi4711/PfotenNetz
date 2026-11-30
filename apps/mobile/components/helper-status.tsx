@@ -27,10 +27,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 function trustLabel(trustLevel: string): string {
-  if (trustLevel === 'gold') return 'Gold-verifiziert';
-  if (trustLevel === 'silver') return 'Silber-verifiziert';
-  if (trustLevel === 'bronze') return 'Bronze';
-  return 'Basis';
+  return trustLevel === 'silver' ? 'Verifiziert' : 'Nicht verifiziert';
 }
 
 export function HelperStatusCard({ profile }: { profile: Profile }) {
@@ -40,8 +37,7 @@ export function HelperStatusCard({ profile }: { profile: Profile }) {
 
   // Admins keep their moderation role but may also offer care work once verified.
   const canOfferHelp =
-    (profile.role === 'helper' || profile.role === 'admin') &&
-    (profile.trust_level === 'silver' || profile.trust_level === 'gold');
+    (profile.role === 'helper' || profile.role === 'admin') && profile.trust_level === 'silver';
   const roleLabel =
     profile.role === 'admin'
       ? canOfferHelp
