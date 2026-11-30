@@ -2426,20 +2426,6 @@ export type Database = {
         Returns: boolean;
       };
       geomfromewkt: { Args: { '': string }; Returns: unknown };
-      get_active_hazards_in_radius: {
-        Args: { p_latitude: number; p_longitude: number; p_radius_km?: number };
-        Returns: {
-          description: string;
-          distance_km: number;
-          hazard_number: string;
-          id: string;
-          latitude: number;
-          longitude: number;
-          radius_km: number;
-          severity: string;
-          type: string;
-        }[];
-      };
       get_active_hazards_in_radius_v2: {
         Args: { p_latitude: number; p_longitude: number; p_radius_km?: number };
         Returns: {
@@ -2489,16 +2475,6 @@ export type Database = {
           tasso_number: string;
           vet_clinic: string;
           vet_phone: string;
-        }[];
-      };
-      get_user_stats: {
-        Args: { p_user_id: string };
-        Returns: {
-          avg_rating: number;
-          completed_bookings: number;
-          timebank_balance: number;
-          total_bookings: number;
-          trust_level: string;
         }[];
       };
       gettransactionid: { Args: never; Returns: unknown };
