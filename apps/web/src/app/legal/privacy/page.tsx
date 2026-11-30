@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { LEGAL_ENTITY, legalEntityAddressLine } from '@pfotennetz/shared';
+import { DATA_INVENTORY, LEGAL_ENTITY, legalEntityAddressLine } from '@pfotennetz/shared';
 
 export const metadata = {
   title: 'Datenschutzhinweise · PfotenNetz',
@@ -29,11 +29,39 @@ export default function PrivacyPage() {
 
         <h2 className="text-2xl font-extrabold">Verarbeitete Daten</h2>
         <p>
-          Wir verarbeiten Kontodaten (Name, E-Mail, optional Telefonnummer, Postleitzahl,
-          Profiltext, Profilfoto), Tierprofile, Betreuungsanfragen, Nachrichten und Medien in Chats,
-          Verifizierungsstatus, gemeldete Gefahren und Vermisstmeldungen sowie – nur mit Freigabe –
-          gerundete Standortdaten. Exakte Wohnadressen werden nicht öffentlich angezeigt.
+          Wir verarbeiten nur, was für Konto, Betreuung, Sicherheit und Nachbarschaft nötig ist.
+          Exakte Wohnadressen werden nicht öffentlich angezeigt.
         </p>
+        <div className="overflow-x-auto">
+          <table className="mt-2 w-full border-collapse text-sm">
+            <thead>
+              <tr className="text-left">
+                <th className="border-b border-outline-variant/40 py-2 pr-4">Datenart</th>
+                <th className="border-b border-outline-variant/40 py-2 pr-4">Zweck</th>
+                <th className="border-b border-outline-variant/40 py-2 pr-4">Wer sieht sie</th>
+                <th className="border-b border-outline-variant/40 py-2">Aufbewahrung</th>
+              </tr>
+            </thead>
+            <tbody>
+              {DATA_INVENTORY.map((entry) => (
+                <tr key={entry.key}>
+                  <td className="border-b border-outline-variant/20 py-2 pr-4 align-top">
+                    {entry.label}
+                  </td>
+                  <td className="border-b border-outline-variant/20 py-2 pr-4 align-top">
+                    {entry.purpose}
+                  </td>
+                  <td className="border-b border-outline-variant/20 py-2 pr-4 align-top">
+                    {entry.recipients}
+                  </td>
+                  <td className="border-b border-outline-variant/20 py-2 align-top">
+                    {entry.retention}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
         <h2 className="text-2xl font-extrabold">Rechtsgrundlagen</h2>
         <div className="overflow-x-auto">

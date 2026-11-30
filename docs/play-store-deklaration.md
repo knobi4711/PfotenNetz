@@ -84,7 +84,20 @@ PfotenNetz is a neighborhood marketplace that connects pet owners with verified 
 
 ## 4. Prüfer-Anleitung (EN, Feld „Instructions for reviewers“)
 
-Platzhalter für echte Testkonten ersetzen und die Konten **vor** dem Einreichen anlegen:
+**Die Zugangsdaten gehören ausschließlich in das Formular der Play Console, nie ins Repository.**
+Ein Testkonto, das im Git steht, ist ein kompromittiertes Konto.
+
+Vor dem Einreichen anlegen und prüfen:
+
+- [ ] Zwei Konten mit erreichbaren Postfächern: eine Tierhalter:in, eine Helfer:in.
+- [ ] Beide E-Mail-Adressen bestätigt, beide Konten vollständig (PLZ, Zuhause gesetzt).
+- [ ] Helfer:in hat die Verifizierung durchlaufen (ID + Haftpflicht, Admin-Freigabe), sonst
+      erscheint sie nicht in der Suche und kann keine Betreuung annehmen.
+- [ ] Eine gemeinsame Betreuung mit Status „bestätigt" und eine aktive Anfrage.
+- [ ] Beide Konten einmal angemeldet, damit die Startseite nicht leer wirkt.
+- [ ] Zugangsdaten im Feld „Anmeldedaten für die Prüfung" eingetragen, nicht hier.
+
+Vorlage für das Feld (Platzhalter erst beim Eintragen ersetzen):
 
 > Test accounts:
 > – Pet owner: `<owner-email>` / `<password>`
@@ -229,6 +242,41 @@ Begründung für die Einreichung:
 Sobald ein neuer Dienst oder eine HTTP-URL hinzukommt, muss die Antwort erneut geprüft werden.
 Die externe Google-Maps-Navigation ist ebenfalls HTTPS; die Weitergabe des Ziels an Google ist
 bei Bedarf separat unter „Datenweitergabe“ anzugeben.
+
+## 6d. Datensicherheit: „Welche Daten erhebt und teilt deine App?“
+
+Die Tabelle ist die Einreichungsvorlage. Sie ist Zeile für Zeile aus derselben Daten-Inventur
+abgeleitet wie die Datenschutzhinweise
+(`packages/shared/src/constants/dataInventory.ts`). Wer dort eine Zeile ändert, ändert hier und
+in der Erklärung mit.
+
+**Grundfragen:** Erhebt oder teilt die App die unten genannten Datentypen? **Ja.**
+Werden Daten verkauft? **Nein.** Werden Daten zu Werbe- oder Analysezwecken genutzt? **Nein.**
+Sind die Daten bei der Übertragung verschlüsselt? **Ja** (siehe 6b).
+Können Nutzer:innen die Löschung verlangen? **Ja**, `https://pfotennetz.app/account/delete`.
+
+| Play-Kategorie | Erhoben | Erforderlich | Zweck im Formular | Aufbewahrung |
+| --- | --- | --- | --- | --- |
+| Personal info → Name | Ja | Erforderlich | App-Funktionalität, Kontoverwaltung | bis Kontolöschung |
+| Personal info → Email address | Ja | Erforderlich | App-Funktionalität, Kontoverwaltung | bis Kontolöschung |
+| Personal info → Phone number | Ja | Optional | App-Funktionalität | bis Kontolöschung oder Entfernung |
+| Personal info → Address | Ja | Erforderlich | App-Funktionalität | bis Kontolöschung |
+| Personal info → Other info (Ausweis-/Haftpflichtnachweis) | Ja | Optional | App-Funktionalität, Betrugsprävention | 90 Tage nach Prüfung |
+| Location → Approximate location | Ja | Erforderlich | App-Funktionalität | bis Kontolöschung |
+| Location → Precise location | Ja | Optional | App-Funktionalität (Live-Tracking) | 30 Tage (Punkte), 12 Monate (Sitzungen) |
+| Photos and videos → Photos | Ja | Optional | App-Funktionalität | bis Löschung |
+| Messages → Other in-app messages | Ja | Erforderlich | App-Funktionalität | bis Kontolöschung |
+| App activity → Other user-generated content | Ja | Optional | App-Funktionalität | je nach Inhalt, siehe Inventur |
+| Device or other IDs (Push-Token) | Ja | Erforderlich | App-Funktionalität (Zustellung von Warnungen) | 180 Tage ohne Aktivität |
+
+**Zur Spalte „Geteilt“:** Im Formular bleibt jede Zeile auf „nicht geteilt“, weil Supabase, Brevo
+und Expo Auftragsverarbeiter sind und keine eigenen Zwecke verfolgen. Die Datenschutzhinweise
+nennen sie trotzdem namentlich. Wenn Google im Review die Push-Zustellung über Expo als Weitergabe
+wertet, ist nur die Zeile „Device or other IDs“ auf „geteilt“ zu setzen – mit dem Zweck
+„App-Funktionalität“.
+
+Was **nicht** angegeben werden darf, weil es nicht existiert: Werbe-ID, Absturzberichte,
+Analyse, Käufe, Kontakte, Kalender, Gesundheitsdaten von Menschen.
 
 ## 6c. Konto- und Datenlöschung
 
