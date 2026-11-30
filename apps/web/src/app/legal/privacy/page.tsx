@@ -1,4 +1,9 @@
 import Link from 'next/link';
+import { LEGAL_ENTITY, legalEntityAddressLine } from '@pfotennetz/shared';
+
+export const metadata = {
+  title: 'Datenschutzhinweise · PfotenNetz',
+};
 
 export default function PrivacyPage() {
   return (
@@ -7,17 +12,84 @@ export default function PrivacyPage() {
         ← PfotenNetz
       </Link>
       <h1 className="mt-8 text-4xl font-extrabold">Datenschutzhinweise</h1>
-      <p className="mt-4 rounded-xl bg-warning-container p-4 text-sm">
-        Technischer Entwurf – Verantwortliche Stelle, Rechtsgrundlagen, Aufbewahrungsfristen und
-        Betroffenenrechte müssen vor Veröffentlichung ergänzt und rechtlich geprüft werden.
-      </p>
+      <p className="mt-2 text-sm text-on-surface-variant">Stand: {LEGAL_ENTITY.updatedAt}</p>
+
       <section className="mt-8 space-y-6 leading-7">
+        <h2 className="text-2xl font-extrabold">Verantwortlicher</h2>
+        <p>
+          {LEGAL_ENTITY.operatorName}
+          <br />
+          {legalEntityAddressLine()}
+          <br />
+          E-Mail:{' '}
+          <a className="font-bold text-primary underline" href={`mailto:${LEGAL_ENTITY.email}`}>
+            {LEGAL_ENTITY.email}
+          </a>
+        </p>
+
         <h2 className="text-2xl font-extrabold">Verarbeitete Daten</h2>
         <p>
-          Wir verarbeiten Kontodaten, Tierprofile, Betreuungsanfragen, Nachrichten,
-          Verifizierungsstatus und – nur mit Freigabe – gerundete Standortdaten. Exakte Wohnadressen
-          werden nicht öffentlich angezeigt.
+          Wir verarbeiten Kontodaten (Name, E-Mail, optional Telefonnummer, Postleitzahl,
+          Profiltext, Profilfoto), Tierprofile, Betreuungsanfragen, Nachrichten und Medien in Chats,
+          Verifizierungsstatus, gemeldete Gefahren und Vermisstmeldungen sowie – nur mit Freigabe –
+          gerundete Standortdaten. Exakte Wohnadressen werden nicht öffentlich angezeigt.
         </p>
+
+        <h2 className="text-2xl font-extrabold">Rechtsgrundlagen</h2>
+        <div className="overflow-x-auto">
+          <table className="mt-2 w-full border-collapse text-sm">
+            <thead>
+              <tr className="text-left">
+                <th className="border-b border-outline-variant/40 py-2 pr-4">Zweck</th>
+                <th className="border-b border-outline-variant/40 py-2">Rechtsgrundlage</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="border-b border-outline-variant/20 py-2 pr-4">
+                  Konto, Profile, Betreuungsanfragen, Chats
+                </td>
+                <td className="border-b border-outline-variant/20 py-2">
+                  Art. 6 Abs. 1 lit. b DSGVO (Vertragserfüllung)
+                </td>
+              </tr>
+              <tr>
+                <td className="border-b border-outline-variant/20 py-2 pr-4">
+                  Umkreissuche, Gefahrenradar, Missbrauchsabwehr
+                </td>
+                <td className="border-b border-outline-variant/20 py-2">
+                  Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an Sicherheit und
+                  Nachbarschaftshilfe)
+                </td>
+              </tr>
+              <tr>
+                <td className="border-b border-outline-variant/20 py-2 pr-4">
+                  Standort im Hintergrund, Push-Benachrichtigungen, öffentlicher Notfallkarten-Link
+                </td>
+                <td className="border-b border-outline-variant/20 py-2">
+                  Art. 6 Abs. 1 lit. a DSGVO (Einwilligung, jederzeit widerruflich)
+                </td>
+              </tr>
+              <tr>
+                <td className="border-b border-outline-variant/20 py-2 pr-4">
+                  Verifizierung von Helfer:innen
+                </td>
+                <td className="border-b border-outline-variant/20 py-2">
+                  Art. 6 Abs. 1 lit. b DSGVO, Löschung nach Prüfungsabschluss
+                </td>
+              </tr>
+              <tr>
+                <td className="border-b border-outline-variant/20 py-2 pr-4">
+                  Aufbewahrung und Rechtsverteidigung
+                </td>
+                <td className="border-b border-outline-variant/20 py-2">
+                  Art. 6 Abs. 1 lit. c und lit. f DSGVO
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
         <h2 className="text-2xl font-extrabold">Standortdaten und Hintergrund-Tracking</h2>
         <p>
           Erst wenn die betreuende Person in einer aktiven Betreuung „Live-Tracking starten“ wählt,
@@ -41,11 +113,48 @@ export default function PrivacyPage() {
           Berechtigung lässt sich jederzeit in den Android-Einstellungen unter „Apps → PfotenNetz →
           Berechtigungen → Standort“ widerrufen.
         </p>
+
+        <h2 className="text-2xl font-extrabold">Öffentliche Notfallkarte</h2>
+        <p>
+          Wer eine Notfallkarte über den Teilen-Knopf freigibt, erzeugt einen Link, der 30 Tage
+          gültig ist und jederzeit widerrufen werden kann. Wer diesen Link kennt, kann die Karte
+          ohne Anmeldung aufrufen – das ist der Zweck der Funktion. Der Link enthält keine
+          Kontodaten, sondern nur die freigegebenen Tierangaben.
+        </p>
+
         <h2 className="text-2xl font-extrabold">Geschützter Erstkontakt</h2>
         <p>
           Der Erstkontakt soll über den integrierten Chat erfolgen. Telefonnummern und private
           Adressen werden nicht automatisch im öffentlichen Profil veröffentlicht.
         </p>
+
+        <h2 className="text-2xl font-extrabold">Empfänger und Dienstleister</h2>
+        <p>
+          PfotenNetz nutzt technische Dienstleister, die Daten in unserem Auftrag verarbeiten:
+          Supabase (Datenbank, Anmeldung und Dateispeicher, EU-Region Irland), Brevo (Versand von
+          System-E-Mails), Expo (Zustellung von Push-Benachrichtigungen) sowie OpenStreetMap-Dienste
+          (Ortssuche, Kartenkacheln, Routenberechnung). Eine Weitergabe zu Werbe- oder
+          Analysezwecken findet nicht statt. Es werden keine Analyse-, Crash- oder Werbe-SDKs
+          eingesetzt.
+        </p>
+
+        <h2 className="text-2xl font-extrabold">Speicherdauer</h2>
+        <p>
+          Standortpunkte einer Betreuung werden nach 30 Tagen gelöscht, Tracking-Sitzungen nach 12
+          Monaten, Vermisstmeldungen nach 12 Monaten, hochgeladene Verifizierungsdokumente nach
+          Abschluss der Prüfung nach 90 Tagen und Geräte-Tokens nach 180 Tagen ohne Aktivität.
+          Notfallkarten-Links verfallen nach 30 Tagen. Fotos und Profilinhalte bestehen bis zur
+          Löschung des Kontos oder bis sie selbst entfernt werden.
+        </p>
+
+        <h2 className="text-2xl font-extrabold">Deine Rechte</h2>
+        <p>
+          Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung,
+          Datenübertragbarkeit und Widerspruch. Erteilte Einwilligungen kannst du jederzeit mit
+          Wirkung für die Zukunft widerrufen. Außerdem kannst du dich bei einer
+          Datenschutz-Aufsichtsbehörde beschweren.
+        </p>
+
         <h2 className="text-2xl font-extrabold">Löschung</h2>
         <p>
           Du kannst dein Konto und die zugehörigen Daten jederzeit selbst löschen. Nutze dafür die{' '}
@@ -55,23 +164,36 @@ export default function PrivacyPage() {
           . Wenn du keinen Zugang mehr zu deinem Konto hast, fordere die Löschung per E-Mail an{' '}
           <a
             className="font-bold text-primary underline"
-            href="mailto:hallo@pfotennetz.app?subject=L%C3%B6schung%20meines%20PfotenNetz-Kontos"
+            href={`mailto:${LEGAL_ENTITY.email}?subject=L%C3%B6schung%20meines%20PfotenNetz-Kontos`}
           >
-            hallo@pfotennetz.app
+            {LEGAL_ENTITY.email}
           </a>{' '}
           an.
         </p>
         <p>
           Gelöscht werden Profil, Tiere, Nachrichten und Betreuungsdaten. Gesetzliche
-          Aufbewahrungspflichten bleiben unberührt. Weitere Daten werden nach dem dokumentierten
-          Aufbewahrungskonzept gelöscht oder anonymisiert.
+          Aufbewahrungspflichten bleiben unberührt.
         </p>
+
         <h2 className="text-2xl font-extrabold">Kontakt</h2>
         <p>
-          Die Kontaktdaten der verantwortlichen Stelle werden vor Veröffentlichung im Impressum
-          ergänzt.
+          Fragen zum Datenschutz beantwortet {LEGAL_ENTITY.operatorName} unter{' '}
+          <a className="font-bold text-primary underline" href={`mailto:${LEGAL_ENTITY.email}`}>
+            {LEGAL_ENTITY.email}
+          </a>
+          .
         </p>
       </section>
+
+      <p className="mt-10 text-sm">
+        <Link href="/impressum" className="font-bold text-primary underline">
+          Impressum
+        </Link>{' '}
+        ·{' '}
+        <Link href="/legal/terms" className="font-bold text-primary underline">
+          Nutzungsbedingungen
+        </Link>
+      </p>
     </main>
   );
 }

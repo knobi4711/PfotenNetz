@@ -636,7 +636,11 @@ export function Dashboard() {
             <Link href="/legal/privacy" className="hover:text-primary">
               Datenschutz
             </Link>{' '}
-            · Impressum · © 2026 PfotenNetz
+            ·{' '}
+            <Link href="/impressum" className="hover:text-primary">
+              Impressum
+            </Link>{' '}
+            · © 2026 PfotenNetz
           </span>
         </div>
         <FooterScenery />

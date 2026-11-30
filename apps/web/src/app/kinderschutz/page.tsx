@@ -1,4 +1,9 @@
 import Link from 'next/link';
+import { LEGAL_ENTITY } from '@pfotennetz/shared';
+
+export const metadata = {
+  title: 'Kinderschutzstandards · PfotenNetz',
+};
 
 export default function ChildSafetyPage() {
   return (
@@ -7,12 +12,7 @@ export default function ChildSafetyPage() {
         ← PfotenNetz
       </Link>
       <h1 className="mt-8 text-4xl font-extrabold">Kinderschutzstandards</h1>
-      <p className="mt-4 rounded-xl bg-error-container p-4 text-sm text-on-error-container">
-        Dieser Abschnitt beschreibt die verpflichtenden Standards von PfotenNetz zum Schutz von
-        Kindern und Jugendlichen vor sexuellem Missbrauch und sexueller Ausbeutung. Die Inhalte sind
-        ein technischer Entwurf und müssen vor Veröffentlichung rechtlich geprüft und durch die
-        verantwortliche Stelle freigegeben werden.
-      </p>
+      <p className="mt-2 text-sm text-on-surface-variant">Stand: {LEGAL_ENTITY.updatedAt}</p>
       <section className="mt-8 space-y-6 leading-7">
         <h2 className="text-2xl font-extrabold">Null-Toleranz-Politik</h2>
         <p>
@@ -56,9 +56,19 @@ export default function ChildSafetyPage() {
 
         <h2 className="text-2xl font-extrabold">Kontakt</h2>
         <p>
-          Verdachtsfälle und Hinweise können über die Meldefunktion in der App oder per E-Mail an
-          die verantwortliche Stelle gemeldet werden. Die Kontaktdaten werden im Impressum
-          veröffentlicht.
+          Verdachtsfälle und Hinweise können über die Meldefunktion in der App oder per E-Mail an{' '}
+          <a
+            className="font-bold text-primary underline"
+            href={`mailto:${LEGAL_ENTITY.email}?subject=Kinderschutz`}
+          >
+            {LEGAL_ENTITY.email}
+          </a>{' '}
+          gemeldet werden. Verantwortlich ist {LEGAL_ENTITY.operatorName}, {LEGAL_ENTITY.postalCode}{' '}
+          {LEGAL_ENTITY.city}. Vollständige Anbieterangaben stehen im{' '}
+          <Link href="/impressum" className="font-bold text-primary underline">
+            Impressum
+          </Link>
+          .
         </p>
       </section>
     </main>
