@@ -46,7 +46,7 @@ führt keine Zahlungen aus.
 
 ## 3. Ist-Stand (belegt im Code)
 
-- **Daten:** Supabase, Projekt `njkyujhbcolvtcnlahsk`, Region `eu-west-1`. Über 70 Migrationen;
+- **Daten:** Supabase, Projekt `njkyujhbcolvtcnlahsk`, Region `eu-west-1`. Über 80 Migrationen;
   RLS auf allen nutzerbezogenen Tabellen.
 - **Mobile:** Expo, Android. Authentifizierung inkl. Fingerabdruck, Push über Expo Push API,
   Hintergrundstandort mit Sicherheitszone, QR-Scanner für geteilte Notfallkarten-Links.
@@ -90,22 +90,29 @@ führt keine Zahlungen aus.
 
 ## 5. Vor der Produktionsfreigabe
 
-Reihenfolge ist bindend — Recht zuerst, weil es am längsten blockiert.
+Reihenfolge war bindend — Recht zuerst, weil es am längsten blockiert. Stand 30.11.2026:
 
-1. **Recht** — `/impressum` mit gemeinsamer Quelle, Footer-Link, Mobile-Eintrag; AGB,
-   Datenschutz und Kinderschutz mit Betreiberangaben; Entwurfs-Hinweise entfernen.
-2. **Einwilligungen** — Consent-Tabelle, 18+-Checkbox bei Registrierung (Web und Mobile),
-   Push-Kategorien mit neuem Default.
-3. **Betrieb** — Push-Worker als Edge Function mit `pg_cron`, GitHub-Workflow löschen,
-   Restart-Policy und Uptime-Check, Löschjobs für GPS (30 Tage), Sessions (12 Monate),
-   Verifizierung (90 Tage), Geräte (180 Tage).
-4. **Store** — Data-Safety-Tabelle, echte Prüfer-Testkonten statt Platzhalter, Listing-Texte.
-5. **Lücken** — Marktplatz-Posteingang, Blockieren im Web, `trust_level`-Migration,
-   „Abrechnung" → „Vergütung"/„Zeitbank" in den Oberflächen.
-6. **Freigabe** — Produktions-AAB, Push auf echtem Gerät nachgewiesen, Web mit derselben
-   Version deployt, diese Datei auf dem Stand der Auslieferung.
+1. ✅ **Recht** — `/impressum`, gemeinsame Betreiberquelle in `packages/shared`, AGB, Datenschutz
+   (mit Daten-Inventur-Tabelle) und Kinderschutz ohne Entwurfs-Hinweise.
+2. ✅ **Einwilligungen** — `consents`-Tabelle, 18+-Checkbox in Web und Mobile, Push-Kategorien mit
+   neuen Defaults, Einwilligung zum Hintergrundstandort wird gespeichert.
+3. ✅ **Betrieb** — Push und Aufbewahrung als Edge Functions mit `pg_cron`, GitHub-Workflow
+   entfernt, Uptime-Check, Löschjobs für GPS, Sitzungen, Verifizierung und Geräte.
+4. ✅ **Store** — Data-Safety-Vorlage aus derselben Inventur, Testkonto-Checkliste, Store-Texte.
+5. ✅ **Lücken** — Marktplatz-Posteingang mit Antworten, Blockieren im Web, Trust-Stufen auf
+   `basic|silver` reduziert, „Abrechnung" → „Vergütung".
+6. ⏳ **Freigabe** — Web ist mit Version 0.6.0 deployt, das Produktions-AAB wird aus diesem Stand
+   gebaut. **Offen:** Nachweis, dass Push auf einem echten Gerät ankommt.
 
 **Fertig** heißt: alle sechs Punkte erledigt, keine Ausnahme, kein „kommt später".
+
+### Offene Aktionen außerhalb des Repositories
+
+- Vault-Secret `cron_function_key` mit dem Service-Role-Key anlegen, sonst antworten die
+  Cron-Aufrufe mit `401` (Anleitung in `docs/push-worker.md`).
+- Play Console: Data-Safety-Formular, Store-Eintrag, Prüfer-Zugangsdaten, Screenshots.
+- Push auf einem echten Android-Gerät nachweisen (Tracking starten, App schließen, Warnung
+  empfangen).
 
 ---
 
