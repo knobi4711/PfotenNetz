@@ -1,0 +1,3 @@
+# Einheitliche Zeilenenden: Prettier erwartet LF, auch auf Windows-Checkouts
+# (core.autocrlf=true würde sonst CRLF in den Arbeitsbaum schreiben).
+* text=auto eol=lf
