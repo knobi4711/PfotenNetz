@@ -140,7 +140,38 @@ manuelle Barrierefreiheitsprüfungen (Tastatur, Screenreader, Kontrast, Textverg
 
 ---
 
-## 8. Offene Fakten (keine Entscheidungen)
+## 8. Bekannte Play-Warnungen
+
+### Randlose Anzeige: veraltete APIs (Stand 0.6.0)
+
+Play meldet beim Release: „Deine App verwendet nicht mehr unterstützte APIs oder Parameter für die
+randlose Anzeige" mit `Window.getStatusBarColor`, `Window.setStatusBarColor`,
+`Window.setNavigationBarColor`. Das ist eine **Warnung, kein Ablehnungsgrund**.
+
+Seit Android 15 sind diese Aufrufe wirkungslos. Play findet sie per statischer Analyse im Bundle.
+Alle drei Fundstellen liegen in Bibliotheken, keine im App-Code:
+
+| Fundstelle | Herkunft |
+| --- | --- |
+| `StatusBarModule.runGuarded`, `StatusBarModule.getTypedExportedConstants` | React Native 0.86.3, wird beim Start initialisiert |
+| `WindowUtilKt.enableEdgeToEdge` | React Native, aktiv durch `edgeToEdgeEnabled=true` |
+| `com.google.android.material.bottomsheet.a.onCreate` | Material Components 1.13.0 (per `gradlew dependencies` bestätigt) |
+
+Der eigene Code ist sauber: `expo-status-bar` wird nur mit `style` benutzt (kein
+`backgroundColor`), `expo-navigation-bar` ist nicht installiert, und
+`plugins/with-edge-to-edge-theme.js` entfernt `android:statusBarColor` sowie
+`android:navigationBarColor` aus dem Theme.
+
+**Entscheidung:** nicht reparieren. Ein Fork von React Native oder ein erzwungenes
+Material-Upgrade über eine `resolutionStrategy` würde die von Expo getestete Versionskombination
+verlassen und müsste bei jedem SDK-Update gepflegt werden. `edgeToEdgeEnabled=false` wäre der
+falsche Weg, weil Android 15 die randlose Anzeige ohnehin erzwingt und dann die Inset-Behandlung
+bricht (genau der Fehler, der in 0.5.2 behoben wurde).
+
+Die beiden React-Native-Fundstellen verschwinden mit einem RN-Update, das die veralteten Setter
+entfernt (RN 0.87+, Expo SDK 58). Bis dahin bleibt die Warnung bestehen und ist erwartet.
+
+## 9. Offene Fakten (keine Entscheidungen)
 
 - Ob der aktuelle Supabase-Plan automatische Backups oder Point-in-Time-Recovery umfasst, ist
   im Dashboard zu prüfen — das ist die einzige Stelle mit echtem Datenverlustrisiko.
