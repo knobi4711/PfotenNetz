@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { KIEZ_RADIUS_OPTIONS, type KiezRadius } from '@pfotennetz/shared';
 import type { Database } from '../types/database';
+import { deleteOwnStorageObjects } from './storage-cleanup';
 
 export { KIEZ_RADIUS_OPTIONS };
 export type { KiezRadius };
@@ -66,8 +67,21 @@ export async function fetchOwnProfile(client: SupabaseClient<Database>): Promise
   return { ...data, private_address: privateAddress?.exact_address ?? null };
 }
 
-/** Permanently deletes the authenticated user's account through a server-side RPC. */
+/**
+ * Permanently deletes the authenticated user's account, including the files in
+ * Storage. The files have to go first: the storage policies resolve ownership
+ * through pets, bookings, hazards and sightings, which the RPC removes.
+ */
 export async function deleteOwnAccount(client: SupabaseClient<Database>): Promise<void> {
+  const userId = await requireUserId(client);
+  try {
+    await deleteOwnStorageObjects(client, userId);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Die zugehörigen Dateien konnten nicht gelöscht werden: ${message}. Bitte versuche es erneut oder fordere die Löschung per E-Mail an.`
+    );
+  }
   const { error } = await client.rpc('delete_own_account');
   if (error) throw error;
 }

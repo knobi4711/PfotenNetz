@@ -111,6 +111,22 @@ export default function DeleteAccountPage() {
               </button>
             </>
           ) : null}
+
+          <div className="mt-8 border-t border-outline-variant pt-6 text-sm text-on-surface-variant">
+            <p className="font-bold text-on-surface">Kein Zugang zum Konto?</p>
+            <p className="mt-2">
+              Du kannst die Löschung deines Kontos und der zugehörigen Daten auch per E-Mail
+              anfordern. Schreibe dafür an{' '}
+              <a
+                className="font-bold text-primary underline"
+                href="mailto:hallo@pfotennetz.app?subject=L%C3%B6schung%20meines%20PfotenNetz-Kontos"
+              >
+                hallo@pfotennetz.app
+              </a>
+              . Gelöscht werden Profil, Tiere, Nachrichten und Betreuungsdaten; gesetzliche
+              Aufbewahrungspflichten bleiben unberührt.
+            </p>
+          </div>
         </section>
       </div>
     </main>

@@ -3,7 +3,7 @@
     "name": "PfotenNetz",
     "slug": "pfotennetz",
     "scheme": "pfotennetz",
-    "version": "0.5.4",
+    "version": "0.5.5",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/pfotennetz-logo.png",
@@ -22,7 +22,7 @@
     },
     "android": {
       "package": "app.pfotennetz",
-      "versionCode": 54,
+      "versionCode": 56,
       "intentFilters": [
         {
           "action": "VIEW",
@@ -75,6 +75,16 @@
           "dark": {
             "backgroundColor": "#FFFFFF",
             "image": "./assets/pfotennetz-logo.png"
+          },
+          "android": {
+            "backgroundColor": "#FFFFFF",
+            "image": "./assets/pfotennetz-splash.png",
+            "imageWidth": 288,
+            "resizeMode": "contain",
+            "dark": {
+              "backgroundColor": "#FFFFFF",
+              "image": "./assets/pfotennetz-splash.png"
+            }
           }
         }
       ],

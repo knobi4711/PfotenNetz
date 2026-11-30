@@ -122,21 +122,30 @@ Ablauf bei jedem App-Release:
 ### Hintergrundstandort: Deklaration in der Play Console
 
 `ACCESS_BACKGROUND_LOCATION` ist eine sensible Berechtigung. Google Play prüft sie bei jeder
-Einreichung; 0.5.3 wurde deshalb abgelehnt („Fehlende deutliche Offenlegung“, Bereich
-In-App-Erfahrung). Zwei Dinge müssen zusammenpassen:
+Einreichung; 0.5.3 wurde wegen fehlender deutlicher Offenlegung abgelehnt, 0.5.4 wegen einer
+„Unclear feature description“. Die verbindliche Vorlage für Deklaration, Prüfer-Anleitung,
+Video und Inhaltsbewertung steht in [`docs/play-store-deklaration.md`](../docs/play-store-deklaration.md).
+Drei Dinge müssen zusammenpassen:
 
-1. **In-App-Hinweis:** `apps/mobile/components/background-location-disclosure.tsx` wird vom
+1. **Genau eine Funktion:** Deklariert wird ausschließlich „Live location sharing during an active
+   pet-sitting booking“. Die Sicherheitszone ist Teil derselben Tracking-Sitzung und wird nicht
+   als zweite Funktion ausgewählt.
+2. **In-App-Hinweis:** `apps/mobile/components/background-location-disclosure.tsx` wird vom
    `TrackingRecorder` angezeigt, bevor Android die Hintergrund-Berechtigung abfragt. Der Hinweis
    nennt die erfassten Daten, den Zweck, die Erfassung bei geschlossener App und die Möglichkeit,
    sie zu beenden – und verlangt eine ausdrückliche Bestätigung. Diesen Dialog nicht entfernen
    und nicht hinter einen Link oder die Datenschutzerklärung verstecken.
-2. **Play-Console-Deklaration:** Unter „App-Inhalte → Standortberechtigungen“ den
-   Hintergrundstandort-Zugriff angeben, das Tracking-Szenario auswählen und ein kurzes Video
-   verlinken, das den Hinweis und die anschließende Systemabfrage zeigt. Die Datenschutzhinweise
-   (`apps/web/src/app/legal/privacy/page.tsx`, Abschnitt „Standortdaten und
-   Hintergrund-Tracking“) müssen den Hintergrundzugriff ausdrücklich nennen.
+3. **Play-Console-Deklaration:** Unter „App-Inhalte → Standortberechtigungen“ den
+   Hintergrundstandort-Zugriff angeben, nur die Live-Tracking-Option wählen, den Text aus der
+   Vorlage einfügen und ein Video verlinken, das Hinweis, Systemabfrage, Hintergrundbetrieb und
+   Stopp zeigt. Testkonten für Tierhalter:in und Helfer:in mit aktiver Betreuung sind Pflicht.
+   Die Datenschutzhinweise (`apps/web/src/app/legal/privacy/page.tsx`, Abschnitt „Standortdaten
+   und Hintergrund-Tracking“) müssen den Hintergrundzugriff ausdrücklich nennen.
 
-Nach einer Ablehnung ist ein neuer Upload mit höherem `versionCode` nötig. Die Datenschutzseite
+Die Inhaltsbewertung wird im selben Durchgang neu ausgefüllt (Fragebogen zu Chat, nutzer-
+generierten Inhalten und Standortfreigabe, siehe Vorlage). Nach einer Ablehnung ist ein neuer
+Upload mit höherem `versionCode` nötig, sobald sich App-Code oder Manifest ändern; bei reiner
+Deklarationskorrektur kann der vorhandene Build erneut eingereicht werden. Die Datenschutzseite
 muss vorher deployt sein, weil die Play-Prüfung den Link aufruft.
 
 Verweigert die Play-API nach einer Ablehnung das automatische Einreichen („Changes cannot be

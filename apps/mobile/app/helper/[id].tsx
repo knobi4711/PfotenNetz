@@ -7,6 +7,7 @@ import {
   favoriteHelperErrorMessage,
   USER_REPORT_REASON_LABELS,
   userReportErrorMessage,
+  useBlockStatus,
   useCreateContactRequest,
   useCreateUserReport,
   useFavoriteHelpers,
@@ -16,6 +17,7 @@ import {
 } from '@pfotennetz/supabase';
 import { bookingTypeLabels } from '../../lib/booking';
 import { formatAvailableDays } from '../../lib/helper-map';
+import { BlockUserButton } from '../../components/block-user-button';
 import {
   ActionButton,
   AppHeader,
@@ -52,6 +54,8 @@ export default function HelperDetailScreen() {
   );
   const createContact = useCreateContactRequest();
   const createReport = useCreateUserReport();
+  const blockStatus = useBlockStatus(helperId ?? undefined);
+  const isBlocked = blockStatus.data === true;
   const [contactMessage, setContactMessage] = useState(
     'Hallo, ich würde dich gern vorab kennenlernen und die Betreuung besprechen.'
   );
@@ -144,47 +148,59 @@ export default function HelperDetailScreen() {
                 Sende zuerst eine Nachricht über PfotenNetz. Telefonnummern und Adressen bleiben
                 dabei geschützt; eine Betreuung ist damit noch nicht verbunden.
               </Text>
-              <TextInput
-                accessibilityLabel="Nachricht zur Kennenlernanfrage"
-                editable={!createContact.isPending && !contactSent}
-                multiline
-                onChangeText={setContactMessage}
-                style={[
-                  styles.messageInput,
-                  {
-                    backgroundColor: c.surfaceContainerLow,
-                    borderColor: c.outlineVariant,
-                    color: c.onSurface,
-                  },
-                ]}
-                value={contactMessage}
-              />
-              {createContact.isError ? (
-                <ErrorBox
-                  message={`Kontaktanfrage konnte nicht gesendet werden: ${contactRequestErrorMessage(createContact.error)}`}
-                />
-              ) : null}
-              {contactSent ? (
-                <Text accessibilityRole="alert" style={[styles.privacy, { color: c.secondary }]}>
-                  Kontaktanfrage gesendet. Warte auf eine Antwort.
+              {isBlocked ? (
+                <Text style={[styles.privacy, { color: c.onSurfaceVariant }]}>
+                  Du hast diese Person blockiert. Hebe die Blockierung auf, wenn du wieder Kontakt
+                  aufnehmen möchtest.
                 </Text>
               ) : (
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={createContact.isPending}
-                  onPress={() => {
-                    if (helperId)
-                      createContact.mutate(
-                        { helperId, message: contactMessage },
-                        { onSuccess: () => setContactSent(true) }
-                      );
-                  }}
-                  style={[styles.contactButton, { backgroundColor: c.secondary }]}
-                >
-                  <Text style={[styles.contactButtonText, { color: c.onSecondary }]}>
-                    {createContact.isPending ? 'Wird gesendet …' : 'Kennenlernen anfragen'}
-                  </Text>
-                </Pressable>
+                <>
+                  <TextInput
+                    accessibilityLabel="Nachricht zur Kennenlernanfrage"
+                    editable={!createContact.isPending && !contactSent}
+                    multiline
+                    onChangeText={setContactMessage}
+                    style={[
+                      styles.messageInput,
+                      {
+                        backgroundColor: c.surfaceContainerLow,
+                        borderColor: c.outlineVariant,
+                        color: c.onSurface,
+                      },
+                    ]}
+                    value={contactMessage}
+                  />
+                  {createContact.isError ? (
+                    <ErrorBox
+                      message={`Kontaktanfrage konnte nicht gesendet werden: ${contactRequestErrorMessage(createContact.error)}`}
+                    />
+                  ) : null}
+                  {contactSent ? (
+                    <Text
+                      accessibilityRole="alert"
+                      style={[styles.privacy, { color: c.secondary }]}
+                    >
+                      Kontaktanfrage gesendet. Warte auf eine Antwort.
+                    </Text>
+                  ) : (
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={createContact.isPending}
+                      onPress={() => {
+                        if (helperId)
+                          createContact.mutate(
+                            { helperId, message: contactMessage },
+                            { onSuccess: () => setContactSent(true) }
+                          );
+                      }}
+                      style={[styles.contactButton, { backgroundColor: c.secondary }]}
+                    >
+                      <Text style={[styles.contactButtonText, { color: c.onSecondary }]}>
+                        {createContact.isPending ? 'Wird gesendet …' : 'Kennenlernen anfragen'}
+                      </Text>
+                    </Pressable>
+                  )}
+                </>
               )}
             </Card>
 
@@ -213,18 +229,25 @@ export default function HelperDetailScreen() {
               </Text>
             </Card>
 
-            <ActionButton
-              title="Betreuung anfragen"
-              onPress={() => {
-                router.push({ pathname: '/booking/new', params: { helperId: detail.helper_id } });
-              }}
-            />
+            {isBlocked ? null : (
+              <ActionButton
+                title="Betreuung anfragen"
+                onPress={() => {
+                  router.push({ pathname: '/booking/new', params: { helperId: detail.helper_id } });
+                }}
+              />
+            )}
             <ActionButton
               title="Zurück zur Karte"
               variant="secondary"
               onPress={() => {
                 router.back();
               }}
+            />
+            <BlockUserButton
+              userId={helperId}
+              displayName={detail.display_name}
+              onBlocked={() => setContactSent(false)}
             />
             <Pressable
               accessibilityRole="button"

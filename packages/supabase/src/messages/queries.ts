@@ -13,6 +13,23 @@ async function requireUserId(client: SupabaseClient<Database>): Promise<string> 
   return user.id;
 }
 
+/**
+ * A blocked pair (or an inactive conversation) is rejected by the INSERT policy.
+ * Translate the raw RLS message into something the chat can display.
+ */
+function throwMessageWriteError(error: unknown): never {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? (error as { code?: unknown }).code
+      : null;
+  if (code === '42501') {
+    throw new Error(
+      'Nachricht konnte nicht gesendet werden. Die Unterhaltung ist nicht mehr aktiv.'
+    );
+  }
+  throw error;
+}
+
 export async function fetchContactMessages(
   client: SupabaseClient<Database>,
   contactRequestId: string
@@ -42,7 +59,7 @@ export async function sendContactMessage(
     .insert({ contact_request_id: contactRequestId, sender_id: senderId, content: trimmed })
     .select('*')
     .single();
-  if (error) throw error;
+  if (error) throwMessageWriteError(error);
   return data;
 }
 
@@ -89,7 +106,7 @@ export async function sendBookingMessage(
     .insert({ booking_id: bookingId, sender_id: senderId, type: 'text', content: trimmed })
     .select('*')
     .single();
-  if (error) throw error;
+  if (error) throwMessageWriteError(error);
   return data;
 }
 
@@ -117,7 +134,7 @@ export async function uploadBookingMessageImage(
     })
     .select('*')
     .single();
-  if (error) throw error;
+  if (error) throwMessageWriteError(error);
   return data;
 }
 
@@ -146,6 +163,6 @@ export async function uploadBookingMessageVoice(
     })
     .select('*')
     .single();
-  if (error) throw error;
+  if (error) throwMessageWriteError(error);
   return data;
 }

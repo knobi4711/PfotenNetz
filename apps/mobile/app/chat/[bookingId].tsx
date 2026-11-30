@@ -26,6 +26,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import {
   useBooking,
+  useBlockStatus,
   useBookingMessages,
   useCurrentUser,
   useSendBookingMessage,
@@ -34,8 +35,10 @@ import {
   type MessageWithMedia,
 } from '@pfotennetz/supabase';
 import { formatDate } from '@pfotennetz/shared';
+import { BlockUserButton } from '../../components/block-user-button';
 import { ErrorBox, LoadingView, appFonts, usePalette } from '../../components/ui';
 import { QUICK_REPLIES } from '../../lib/chat';
+import { useBottomInset } from '../../lib/use-bottom-inset';
 
 function MessageBubble({ message, own }: { message: MessageWithMedia; own: boolean }) {
   const c = usePalette();
@@ -100,6 +103,7 @@ function VoiceMessage({ url, own }: { url: string; own: boolean }) {
 
 export default function ChatScreen() {
   const c = usePalette();
+  const bottomInset = useBottomInset();
   const params = useLocalSearchParams<{ bookingId?: string | string[] }>();
   const rawBookingId = params.bookingId;
   const bookingId = Array.isArray(rawBookingId) ? rawBookingId[0] : rawBookingId;
@@ -143,6 +147,15 @@ export default function ChatScreen() {
     if (booking === null || userQuery.data?.id === undefined) return null;
     return booking.seeker_id === userQuery.data.id ? booking.helperProfile : booking.seekerProfile;
   }, [booking, userQuery.data?.id]);
+
+  const otherUserId =
+    booking === null || userQuery.data?.id === undefined
+      ? null
+      : booking.seeker_id === userQuery.data.id
+        ? booking.helper_id
+        : booking.seeker_id;
+  const blockStatus = useBlockStatus(otherUserId ?? undefined);
+  const isBlocked = blockStatus.data === true;
 
   const send = () => {
     if (bookingId === undefined || draft.trim() === '' || sendMessage.isPending) return;
@@ -192,7 +205,7 @@ export default function ChatScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: c.surface }]} edges={['top']}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
         keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
         style={styles.container}
       >
@@ -220,6 +233,11 @@ export default function ChatScreen() {
               {booking?.pet?.name ? `Betreuung für ${booking.pet.name}` : 'PfotenNetz Chat'}
             </Text>
           </View>
+          <BlockUserButton
+            variant="icon"
+            userId={otherUserId}
+            displayName={otherPerson?.display_name}
+          />
         </View>
 
         {bookingId === undefined || bookingQuery.isError || messagesQuery.isError ? (
@@ -247,76 +265,102 @@ export default function ChatScreen() {
         {sendMessage.isError ? <ErrorBox message={sendMessage.error.message} /> : null}
         {uploadImage.isError ? <ErrorBox message={uploadImage.error.message} /> : null}
         {uploadVoice.isError ? <ErrorBox message={uploadVoice.error.message} /> : null}
-        <View style={styles.quickReplies}>
-          {QUICK_REPLIES.map((reply) => (
-            <Pressable
-              key={reply}
-              accessibilityRole="button"
-              accessibilityLabel={`Schnellantwort ${reply}`}
-              onPress={() => setDraft(reply)}
-              style={[
-                styles.quickReply,
-                { borderColor: c.outlineVariant, backgroundColor: c.surfaceContainerLow },
-              ]}
-            >
-              <Text style={[styles.quickReplyText, { color: c.onSurface }]}>{reply}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <View
-          style={[
-            styles.composer,
-            { backgroundColor: c.surfaceContainerLowest, borderTopColor: c.outlineVariant },
-          ]}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Anhang hinzufügen"
-            disabled={uploadImage.isPending}
-            onPress={() => void chooseImage()}
-            style={styles.composerIcon}
-          >
-            <MaterialCommunityIcons name="plus-circle-outline" size={27} color={c.primary} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              recorderState.isRecording ? 'Sprachnachricht beenden' : 'Sprachnachricht aufnehmen'
-            }
-            disabled={uploadVoice.isPending}
-            onPress={() => void toggleRecording()}
-            style={styles.composerIcon}
-          >
-            <MaterialCommunityIcons
-              name={recorderState.isRecording ? 'stop-circle-outline' : 'microphone-outline'}
-              size={27}
-              color={recorderState.isRecording ? c.error : c.primary}
-            />
-          </Pressable>
-          <TextInput
-            accessibilityLabel="Nachricht"
-            editable={!sendMessage.isPending}
-            multiline
-            onChangeText={setDraft}
-            onSubmitEditing={send}
-            placeholder="Nachricht schreiben …"
-            placeholderTextColor={c.placeholder}
-            style={[styles.input, { backgroundColor: c.surfaceContainerLow, color: c.onSurface }]}
-            value={draft}
-          />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Nachricht senden"
-            disabled={draft.trim() === '' || sendMessage.isPending}
-            onPress={send}
+        {isBlocked ? (
+          <View
             style={[
-              styles.sendButton,
-              { backgroundColor: c.primary, opacity: draft.trim() === '' ? 0.45 : 1 },
+              styles.blockedNotice,
+              { borderTopColor: c.outlineVariant, paddingBottom: 14 + bottomInset },
             ]}
           >
-            <MaterialCommunityIcons name="send" size={19} color={c.onPrimary} />
-          </Pressable>
-        </View>
+            <Text style={[styles.blockedText, { color: c.onSurfaceVariant }]}>
+              Du hast diese Person blockiert. Nachrichten und neue Betreuungen sind nicht mehr
+              möglich.
+            </Text>
+            <BlockUserButton userId={otherUserId} displayName={otherPerson?.display_name} />
+          </View>
+        ) : (
+          <>
+            <View style={styles.quickReplies}>
+              {QUICK_REPLIES.map((reply) => (
+                <Pressable
+                  key={reply}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Schnellantwort ${reply}`}
+                  onPress={() => setDraft(reply)}
+                  style={[
+                    styles.quickReply,
+                    { borderColor: c.outlineVariant, backgroundColor: c.surfaceContainerLow },
+                  ]}
+                >
+                  <Text style={[styles.quickReplyText, { color: c.onSurface }]}>{reply}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <View
+              style={[
+                styles.composer,
+                {
+                  backgroundColor: c.surfaceContainerLowest,
+                  borderTopColor: c.outlineVariant,
+                  paddingBottom: 10 + bottomInset,
+                },
+              ]}
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Anhang hinzufügen"
+                disabled={uploadImage.isPending}
+                onPress={() => void chooseImage()}
+                style={styles.composerIcon}
+              >
+                <MaterialCommunityIcons name="plus-circle-outline" size={27} color={c.primary} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  recorderState.isRecording
+                    ? 'Sprachnachricht beenden'
+                    : 'Sprachnachricht aufnehmen'
+                }
+                disabled={uploadVoice.isPending}
+                onPress={() => void toggleRecording()}
+                style={styles.composerIcon}
+              >
+                <MaterialCommunityIcons
+                  name={recorderState.isRecording ? 'stop-circle-outline' : 'microphone-outline'}
+                  size={27}
+                  color={recorderState.isRecording ? c.error : c.primary}
+                />
+              </Pressable>
+              <TextInput
+                accessibilityLabel="Nachricht"
+                editable={!sendMessage.isPending}
+                multiline
+                onChangeText={setDraft}
+                onSubmitEditing={send}
+                placeholder="Nachricht schreiben …"
+                placeholderTextColor={c.placeholder}
+                style={[
+                  styles.input,
+                  { backgroundColor: c.surfaceContainerLow, color: c.onSurface },
+                ]}
+                value={draft}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Nachricht senden"
+                disabled={draft.trim() === '' || sendMessage.isPending}
+                onPress={send}
+                style={[
+                  styles.sendButton,
+                  { backgroundColor: c.primary, opacity: draft.trim() === '' ? 0.45 : 1 },
+                ]}
+              >
+                <MaterialCommunityIcons name="send" size={19} color={c.onPrimary} />
+              </Pressable>
+            </View>
+          </>
+        )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -394,4 +438,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  blockedNotice: {
+    borderTopWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 4,
+  },
+  blockedText: { fontFamily: appFonts.regular, fontSize: 13, lineHeight: 19 },
 });

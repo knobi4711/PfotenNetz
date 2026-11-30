@@ -1756,6 +1756,53 @@ export type Database = {
           },
         ];
       };
+      user_blocks: {
+        Row: {
+          blocked_id: string;
+          blocker_id: string;
+          created_at: string;
+        };
+        Insert: {
+          blocked_id: string;
+          blocker_id?: string;
+          created_at?: string;
+        };
+        Update: {
+          blocked_id?: string;
+          blocker_id?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'user_blocks_blocked_id_fkey';
+            columns: ['blocked_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_blocks_blocked_id_fkey';
+            columns: ['blocked_id'];
+            isOneToOne: false;
+            referencedRelation: 'public_profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_blocks_blocker_id_fkey';
+            columns: ['blocker_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_blocks_blocker_id_fkey';
+            columns: ['blocker_id'];
+            isOneToOne: false;
+            referencedRelation: 'public_profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       user_reports: {
         Row: {
           created_at: string;
@@ -2762,6 +2809,10 @@ export type Database = {
         };
       };
       is_admin: { Args: never; Returns: boolean };
+      is_blocked_between: {
+        Args: { p_user_a: string; p_user_b: string };
+        Returns: boolean;
+      };
       is_community_event_organizer: {
         Args: { p_event_id: string; p_user_id: string };
         Returns: boolean;
@@ -2771,6 +2822,15 @@ export type Database = {
         Returns: boolean;
       };
       is_verified_helper: { Args: never; Returns: boolean };
+      list_blocked_users: {
+        Args: never;
+        Returns: {
+          avatar_url: string;
+          blocked_at: string;
+          blocked_id: string;
+          display_name: string;
+        }[];
+      };
       list_favorite_helpers: {
         Args: never;
         Returns: {

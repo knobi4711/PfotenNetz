@@ -5,14 +5,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import * as WebBrowser from 'expo-web-browser';
 import { File } from 'expo-file-system';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   KIEZ_RADIUS_OPTIONS,
+  blockUserErrorMessage,
   getSupabaseClient,
   deletePasskey,
   listPasskeys,
   signOut,
+  useBlockedUsers,
+  useUnblockUser,
   useOwnPets,
   useOwnProfile,
   useOwnContactRequests,
@@ -34,6 +38,7 @@ import {
   petHomeLabel,
 } from '@pfotennetz/shared';
 import { timebankTxDescription, timebankTxTypeLabels } from '../../lib/booking';
+import { webBaseUrl } from '../../lib/web-url';
 import { AvailabilityManager } from '../../components/helper-availability';
 import { HelperStatusCard } from '../../components/helper-status';
 import { PetHomeCard } from '../../components/helper-location';
@@ -228,11 +233,14 @@ export default function ProfileScreen() {
   const contactRequestsQuery = useOwnContactRequests();
   const respondContactRequest = useRespondContactRequest();
   const cancelContactRequest = useCancelContactRequest();
+  const blockedUsersQuery = useBlockedUsers();
+  const unblockUser = useUnblockUser();
 
   const profile = profileQuery.data ?? null;
   const account = accountQuery.data ?? null;
   const transactions = transactionsQuery.data ?? [];
   const contactRequests = contactRequestsQuery.data ?? [];
+  const blockedUsers = blockedUsersQuery.data ?? [];
   const ownId = profile?.id ?? '';
 
   const [editing, setEditing] = useState(false);
@@ -861,6 +869,50 @@ export default function ProfileScreen() {
                 ))
               )}
             </Card>
+            <Card>
+              <SectionTitle>Blockierte Nutzer:innen</SectionTitle>
+              <Text style={[styles.passkeyDescription, { color: c.onSurfaceVariant }]}>
+                Blockierte Personen können dir keine Nachrichten schicken und keine neuen
+                Betreuungen anfragen. In der Helfersuche werden sie ausgeblendet.
+              </Text>
+              {blockedUsersQuery.isPending ? (
+                <LoadingView label="Blockierungen werden geladen …" />
+              ) : blockedUsersQuery.isError ? (
+                <ErrorBox
+                  message={`Blockierungen konnten nicht geladen werden: ${blockedUsersQuery.error.message}`}
+                  onRetry={() => void blockedUsersQuery.refetch()}
+                />
+              ) : blockedUsers.length === 0 ? (
+                <EmptyText>Du hast niemanden blockiert.</EmptyText>
+              ) : (
+                blockedUsers.map((blocked) => (
+                  <View key={blocked.blocked_id} style={styles.blockedRow}>
+                    <View style={styles.blockedMain}>
+                      <Text style={[styles.blockedName, { color: c.onSurface }]}>
+                        {blocked.display_name}
+                      </Text>
+                      <Text style={[styles.blockedDate, { color: c.onSurfaceVariant }]}>
+                        Blockiert am{' '}
+                        {formatDate(blocked.blocked_at, {
+                          day: '2-digit',
+                          month: '2-digit',
+                          year: 'numeric',
+                        })}
+                      </Text>
+                    </View>
+                    <ActionButton
+                      title="Aufheben"
+                      variant="secondary"
+                      pending={unblockUser.isPending}
+                      onPress={() => unblockUser.mutate(blocked.blocked_id)}
+                    />
+                  </View>
+                ))
+              )}
+              {unblockUser.isError ? (
+                <ErrorBox message={blockUserErrorMessage(unblockUser.error)} />
+              ) : null}
+            </Card>
             {profile.role === 'admin' ? (
               <Card>
                 <SectionTitle>Moderation</SectionTitle>
@@ -1020,6 +1072,24 @@ export default function ProfileScreen() {
           }}
         />
 
+        <Card>
+          <SectionTitle>Konto löschen</SectionTitle>
+          <Text style={[styles.passkeyDescription, { color: c.onSurfaceVariant }]}>
+            Du kannst dein Konto und alle zugehörigen Daten dauerhaft löschen. Die Löschung forderst
+            du in der Kontoverwaltung im Browser an – auch dann, wenn du keinen Zugang mehr zur App
+            hast.
+          </Text>
+          <ActionButton
+            title="Löschung anfordern"
+            variant="secondary"
+            onPress={() => {
+              void WebBrowser.openBrowserAsync(`${webBaseUrl()}/account/delete`).catch(
+                () => undefined
+              );
+            }}
+          />
+        </Card>
+
         {signOutError !== null ? <ErrorBox message={signOutError} /> : null}
         <ActionButton
           title="Abmelden"
@@ -1079,6 +1149,10 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginBottom: 8,
   },
+  blockedRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, gap: 12 },
+  blockedMain: { flex: 1 },
+  blockedName: { fontFamily: appFonts.semibold, fontSize: 14, lineHeight: 20 },
+  blockedDate: { fontFamily: appFonts.regular, fontSize: 12, lineHeight: 18 },
   passkeyRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 12 },
   passkeyMain: { flex: 1 },
   passkeyName: { fontFamily: appFonts.bold, fontSize: 14, lineHeight: 20 },

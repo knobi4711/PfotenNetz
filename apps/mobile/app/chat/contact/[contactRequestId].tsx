@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
+  useBlockStatus,
   useContactMessages,
   useCurrentUser,
   useOwnContactRequests,
@@ -20,7 +21,9 @@ import {
   type ContactMessage,
 } from '@pfotennetz/supabase';
 import { formatDate } from '@pfotennetz/shared';
+import { BlockUserButton } from '../../../components/block-user-button';
 import { ErrorBox, LoadingView, appFonts, usePalette } from '../../../components/ui';
+import { useBottomInset } from '../../../lib/use-bottom-inset';
 
 function MessageBubble({ message, own }: { message: ContactMessage; own: boolean }) {
   const c = usePalette();
@@ -48,6 +51,7 @@ function MessageBubble({ message, own }: { message: ContactMessage; own: boolean
 
 export default function ContactChatScreen() {
   const c = usePalette();
+  const bottomInset = useBottomInset();
   const params = useLocalSearchParams<{ contactRequestId?: string | string[] }>();
   const rawId = params.contactRequestId;
   const contactRequestId = Array.isArray(rawId) ? rawId[0] : rawId;
@@ -66,6 +70,13 @@ export default function ContactChatScreen() {
       : request.requesterProfile
     : null;
   const chatOpen = request?.status === 'pending' || request?.status === 'accepted';
+  const otherUserId = request
+    ? request.requester_id === userQuery.data?.id
+      ? request.helper_id
+      : request.requester_id
+    : null;
+  const blockStatus = useBlockStatus(otherUserId ?? undefined);
+  const isBlocked = blockStatus.data === true;
 
   const send = () => {
     if (!contactRequestId || draft.trim() === '' || sendMessage.isPending) return;
@@ -77,7 +88,7 @@ export default function ContactChatScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: c.surface }]} edges={['top']}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
         keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
         style={styles.container}
       >
@@ -101,6 +112,11 @@ export default function ContactChatScreen() {
               Privater Austausch
             </Text>
           </View>
+          <BlockUserButton
+            variant="icon"
+            userId={otherUserId}
+            displayName={otherPerson?.display_name}
+          />
         </View>
 
         {contactRequestId === undefined || requestsQuery.isError || messagesQuery.isError ? (
@@ -133,8 +149,25 @@ export default function ContactChatScreen() {
         )}
 
         {sendMessage.isError ? <ErrorBox message={sendMessage.error.message} /> : null}
-        {chatOpen ? (
-          <View style={[styles.composer, { borderTopColor: c.outlineVariant }]}>
+        {isBlocked ? (
+          <View
+            style={[
+              styles.blockedNotice,
+              { borderTopColor: c.outlineVariant, paddingBottom: 14 + bottomInset },
+            ]}
+          >
+            <Text style={[styles.blockedText, { color: c.onSurfaceVariant }]}>
+              Du hast diese Person blockiert. Nachrichten sind nicht mehr möglich.
+            </Text>
+            <BlockUserButton userId={otherUserId} displayName={otherPerson?.display_name} />
+          </View>
+        ) : chatOpen ? (
+          <View
+            style={[
+              styles.composer,
+              { borderTopColor: c.outlineVariant, paddingBottom: 12 + bottomInset },
+            ]}
+          >
             <TextInput
               accessibilityLabel="Private Nachricht"
               editable={!sendMessage.isPending}
@@ -235,4 +268,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  blockedNotice: {
+    borderTopWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 4,
+  },
+  blockedText: { fontFamily: appFonts.regular, fontSize: 13, lineHeight: 19 },
 });

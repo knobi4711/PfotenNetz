@@ -196,6 +196,17 @@ export async function createBooking(
     throw new Error('Du kannst dich nicht selbst als Helper auswählen.');
   }
 
+  if (input.helperId !== undefined && input.helperId !== null) {
+    const { data: blocked, error: blockError } = await client.rpc('is_blocked_between', {
+      p_user_a: seekerId,
+      p_user_b: input.helperId,
+    });
+    if (blockError) throw blockError;
+    if (blocked) {
+      throw new Error('Für diese Person sind derzeit keine neuen Betreuungen möglich.');
+    }
+  }
+
   const petIds = [...new Set(input.petIds)];
   let pets: Array<{
     id: string;

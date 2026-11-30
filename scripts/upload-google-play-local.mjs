@@ -11,7 +11,7 @@ const packageName = process.env.ANDROID_APPLICATION_ID ?? 'app.pfotennetz';
 const track = process.env.GOOGLE_PLAY_TRACK ?? 'alpha';
 const releaseNotes =
   process.env.GOOGLE_PLAY_RELEASE_NOTES ??
-  'Neu in 0.5.4: Vor dem Start des Live-Trackings erklärt PfotenNetz ausdrücklich, dass der Standort auch bei geschlossener App erfasst wird, und fragt die Freigabe dafür ab. Die Datenschutzhinweise beschreiben das Hintergrund-Tracking jetzt ebenfalls.';
+  'Neu in 0.5.5: Nutzer:innen können andere blockieren – im Profil und in beiden Chats, mit Verwaltung unter „Profil → Blockierte Nutzer:innen“. Blockierte Personen können keine Nachrichten, Kontakt- oder Betreuungsanfragen mehr senden. Außerdem: Link zur Kontolöschung und vollständige Löschung der zugehörigen Dateien. Die Eingabezeile im Chat liegt nicht mehr hinter der Android-Navigationsleiste.';
 const expectedServiceAccount =
   process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL ??
   'pfotennetz-play-upload@pfotennetz.iam.gserviceaccount.com';
