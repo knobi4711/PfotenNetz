@@ -25,6 +25,7 @@ import {
 import { WebHeader } from '../../components/WebHeader';
 import { BlockedUsersCard } from '../../components/BlockedUsersCard';
 import { AvailabilityManager } from '../../components/AvailabilityManager';
+import { HelperStatusCard } from '../../components/HelperStatusCard';
 import { openOnboarding } from '../../lib/onboarding';
 import Image from 'next/image';
 import { getCurrentBrowserLocation, type BrowserLocation } from '../../lib/location';
@@ -556,6 +557,7 @@ export default function ProfilePage() {
                   Betreuungsanfrage angegeben werden.
                 </p>
               </section>
+              <HelperStatusCard />
               <AvailabilityManager />
               <BlockedUsersCard />
               <section className="card p-7">
