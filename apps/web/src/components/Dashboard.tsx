@@ -529,7 +529,7 @@ export function Dashboard() {
                 <div>
                   <h2 className="font-extrabold">Nachbarschaft aktiv</h2>
                   <p className="text-sm text-on-surface-variant">
-                    Verifizierte Helfer:innen in deiner Nähe.
+                    Helfer:innen in deiner Nähe – ehrlich gekennzeichnet.
                   </p>
                 </div>
               </div>
@@ -562,7 +562,7 @@ export function Dashboard() {
                         ? 'Wird geladen …'
                         : nearbyHelpers.data === null
                           ? 'Standort im Profil festlegen'
-                          : `Verifiziert rund um das ${homeLabel}.`}
+                          : `In deiner Nähe rund um das ${homeLabel}.`}
                   </p>
                   <span className="mt-2 inline-block text-xs font-bold text-primary">
                     Zur Nachbarschaftskarte

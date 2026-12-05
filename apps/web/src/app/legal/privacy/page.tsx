@@ -108,6 +108,14 @@ export default function PrivacyPage() {
               </tr>
               <tr>
                 <td className="border-b border-outline-variant/20 py-2 pr-4">
+                  Community-Bürgschaften (Web-of-Trust)
+                </td>
+                <td className="border-b border-outline-variant/20 py-2">
+                  Art. 6 Abs. 1 lit. b DSGVO (Vertrauensfunktion der Vermittlung)
+                </td>
+              </tr>
+              <tr>
+                <td className="border-b border-outline-variant/20 py-2 pr-4">
                   Aufbewahrung und Rechtsverteidigung
                 </td>
                 <td className="border-b border-outline-variant/20 py-2">
@@ -171,8 +179,10 @@ export default function PrivacyPage() {
           Standortpunkte einer Betreuung werden nach 30 Tagen gelöscht, Tracking-Sitzungen nach 12
           Monaten, Vermisstmeldungen nach 12 Monaten, hochgeladene Verifizierungsdokumente nach
           Abschluss der Prüfung nach 90 Tagen und Geräte-Tokens nach 180 Tagen ohne Aktivität.
-          Notfallkarten-Links verfallen nach 30 Tagen. Fotos und Profilinhalte bestehen bis zur
-          Löschung des Kontos oder bis sie selbst entfernt werden.
+          Notfallkarten-Links verfallen nach 30 Tagen. Community-Bürgschaften bestehen, bis sie
+          widerrufen werden oder das Konto gelöscht ist; widerrufene Bürgschaften bleiben zum Schutz
+          vor erneutem Missbrauch dokumentiert. Fotos und Profilinhalte bestehen bis zur Löschung
+          des Kontos oder bis sie selbst entfernt werden.
         </p>
 
         <h2 className="text-2xl font-extrabold">Deine Rechte</h2>

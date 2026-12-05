@@ -361,7 +361,7 @@ export default function HomeScreen() {
                       ? 'Wird geladen …'
                       : nearbyHelperStats.data === null
                         ? 'Standort im Profil festlegen.'
-                        : `Verifiziert rund um das ${homeLabel}.`}
+                        : `In deiner Nähe rund um das ${homeLabel}.`}
                 </Text>
               </View>
               <MaterialCommunityIcons name="chevron-right" size={22} color={c.outline} />

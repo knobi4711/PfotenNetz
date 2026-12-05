@@ -15,6 +15,7 @@ export type Database = {
           exact_location: unknown;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           booking_id: string;
           exact_address?: string | null;
@@ -55,6 +56,7 @@ export type Database = {
           type: Database['public']['Enums']['booking_type'];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           care_location?: string;
           care_notes?: string | null;
@@ -152,6 +154,7 @@ export type Database = {
           type: Database['public']['Enums']['booking_type'];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           booking_group_id?: string | null;
           booking_group_position?: number;
@@ -304,6 +307,7 @@ export type Database = {
           start_at: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           end_at: string;
@@ -356,6 +360,7 @@ export type Database = {
           type: Database['public']['Enums']['event_type'];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           address?: string | null;
           created_at?: string;
@@ -415,6 +420,7 @@ export type Database = {
           source: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           document_version: string;
           granted_at?: string;
@@ -460,6 +466,7 @@ export type Database = {
           sender_id: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           contact_request_id: string;
           content: string;
@@ -512,6 +519,7 @@ export type Database = {
           status: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           helper_id: string;
@@ -575,6 +583,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           app_version?: string | null;
           created_at?: string;
@@ -627,6 +636,7 @@ export type Database = {
           revoked_at: string | null;
           token_hash: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           expires_at?: string;
@@ -662,6 +672,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           event_id: string;
@@ -715,6 +726,7 @@ export type Database = {
           verified: boolean;
           verified_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           description?: string | null;
@@ -799,6 +811,7 @@ export type Database = {
           type: Database['public']['Enums']['hazard_type'];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           address?: string | null;
           created_at?: string;
@@ -886,6 +899,7 @@ export type Database = {
           start_time: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           booking_types?: string[];
           created_at?: string;
@@ -935,6 +949,7 @@ export type Database = {
           helper_id: string;
           seeker_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           helper_id: string;
@@ -976,6 +991,89 @@ export type Database = {
           },
         ];
       };
+      helper_vouches: {
+        Row: {
+          created_at: string;
+          id: string;
+          note: string | null;
+          revoke_reason: string | null;
+          revoked_at: string | null;
+          revoked_by: string | null;
+          vouch_status: Database['public']['Enums']['vouch_status'];
+          vouchee_id: string;
+          vouchee_trust_before: string;
+          voucher_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+          revoke_reason?: string | null;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          vouch_status?: Database['public']['Enums']['vouch_status'];
+          vouchee_id: string;
+          vouchee_trust_before: string;
+          voucher_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+          revoke_reason?: string | null;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          vouch_status?: Database['public']['Enums']['vouch_status'];
+          vouchee_id?: string;
+          vouchee_trust_before?: string;
+          voucher_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'helper_vouches_revoked_by_fkey';
+            columns: ['revoked_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'helper_vouches_revoked_by_fkey';
+            columns: ['revoked_by'];
+            isOneToOne: false;
+            referencedRelation: 'public_profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'helper_vouches_vouchee_id_fkey';
+            columns: ['vouchee_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'helper_vouches_vouchee_id_fkey';
+            columns: ['vouchee_id'];
+            isOneToOne: false;
+            referencedRelation: 'public_profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'helper_vouches_voucher_id_fkey';
+            columns: ['voucher_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'helper_vouches_voucher_id_fkey';
+            columns: ['voucher_id'];
+            isOneToOne: false;
+            referencedRelation: 'public_profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       marketplace_inquiries: {
         Row: {
           created_at: string;
@@ -988,6 +1086,7 @@ export type Database = {
           status: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -1050,6 +1149,7 @@ export type Database = {
           title: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           category: string;
           condition?: string | null;
@@ -1103,18 +1203,19 @@ export type Database = {
           content: string | null;
           created_at: string;
           id: string;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           read_at: string | null;
           sender_id: string;
           type: Database['public']['Enums']['message_type'];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           booking_id: string;
           content?: string | null;
           created_at?: string;
           id?: string;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           read_at?: string | null;
           sender_id: string;
           type?: Database['public']['Enums']['message_type'];
@@ -1125,7 +1226,7 @@ export type Database = {
           content?: string | null;
           created_at?: string;
           id?: string;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           read_at?: string | null;
           sender_id?: string;
           type?: Database['public']['Enums']['message_type'];
@@ -1167,6 +1268,7 @@ export type Database = {
           seen_at: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           description?: string | null;
@@ -1231,6 +1333,7 @@ export type Database = {
           tasso_id: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           description?: string | null;
@@ -1307,7 +1410,7 @@ export type Database = {
         Row: {
           body: string;
           created_at: string;
-          data: Json;
+          data: NonNullable<Json>;
           id: string;
           push_sent: boolean;
           push_token: string | null;
@@ -1317,10 +1420,11 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           body: string;
           created_at?: string;
-          data?: Json;
+          data?: NonNullable<Json>;
           id?: string;
           push_sent?: boolean;
           push_token?: string | null;
@@ -1333,7 +1437,7 @@ export type Database = {
         Update: {
           body?: string;
           created_at?: string;
-          data?: Json;
+          data?: NonNullable<Json>;
           id?: string;
           push_sent?: boolean;
           push_token?: string | null;
@@ -1368,12 +1472,12 @@ export type Database = {
           breed: string | null;
           color: string | null;
           created_at: string;
-          emergency_card: Json;
+          emergency_card: NonNullable<Json>;
           id: string;
           insurance_policy: string | null;
           is_active: boolean;
           is_deceased: boolean;
-          medications: Json;
+          medications: NonNullable<Json>;
           microchip_number: string | null;
           name: string;
           owner_id: string;
@@ -1386,6 +1490,7 @@ export type Database = {
           vet_phone: string | null;
           weight_kg: number | null;
         };
+        ComputedFields: never;
         Insert: {
           allergies?: string[] | null;
           avatar_url?: string | null;
@@ -1393,12 +1498,12 @@ export type Database = {
           breed?: string | null;
           color?: string | null;
           created_at?: string;
-          emergency_card?: Json;
+          emergency_card?: NonNullable<Json>;
           id?: string;
           insurance_policy?: string | null;
           is_active?: boolean;
           is_deceased?: boolean;
-          medications?: Json;
+          medications?: NonNullable<Json>;
           microchip_number?: string | null;
           name: string;
           owner_id: string;
@@ -1418,12 +1523,12 @@ export type Database = {
           breed?: string | null;
           color?: string | null;
           created_at?: string;
-          emergency_card?: Json;
+          emergency_card?: NonNullable<Json>;
           id?: string;
           insurance_policy?: string | null;
           is_active?: boolean;
           is_deceased?: boolean;
-          medications?: Json;
+          medications?: NonNullable<Json>;
           microchip_number?: string | null;
           name?: string;
           owner_id?: string;
@@ -1459,6 +1564,7 @@ export type Database = {
           profile_id: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           exact_address: string;
           profile_id: string;
@@ -1486,11 +1592,49 @@ export type Database = {
           },
         ];
       };
+      profile_display_name_history: {
+        Row: {
+          changed_at: string;
+          display_name: string;
+          id: string;
+          profile_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          changed_at?: string;
+          display_name: string;
+          id?: string;
+          profile_id: string;
+        };
+        Update: {
+          changed_at?: string;
+          display_name?: string;
+          id?: string;
+          profile_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'profile_display_name_history_profile_id_fkey';
+            columns: ['profile_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'profile_display_name_history_profile_id_fkey';
+            columns: ['profile_id'];
+            isOneToOne: false;
+            referencedRelation: 'public_profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       profiles: {
         Row: {
           avatar_url: string | null;
           created_at: string;
           display_name: string;
+          display_name_changed_at: string | null;
           email: string;
           home_place: string | null;
           id: string;
@@ -1498,20 +1642,28 @@ export type Database = {
           language: string;
           location: unknown;
           location_updated_at: string | null;
-          notification_prefs: Json;
+          notification_prefs: NonNullable<Json>;
           onboarding_completed: boolean;
           phone: string | null;
           postal_code: string | null;
           profile_bio: string | null;
           role: string;
+          share_phone_with_unverified_helpers: boolean;
           timezone: string;
           trust_level: string;
           updated_at: string;
+          verified_via: string | null;
+          zz_probe4: number | null;
+          zz_probe5: number | null;
+          zz_probe7: number | null;
+          zz_probe8: number | null;
         };
+        ComputedFields: never;
         Insert: {
           avatar_url?: string | null;
           created_at?: string;
           display_name: string;
+          display_name_changed_at?: string | null;
           email: string;
           home_place?: string | null;
           id: string;
@@ -1519,20 +1671,27 @@ export type Database = {
           language?: string;
           location?: unknown;
           location_updated_at?: string | null;
-          notification_prefs?: Json;
+          notification_prefs?: NonNullable<Json>;
           onboarding_completed?: boolean;
           phone?: string | null;
           postal_code?: string | null;
           profile_bio?: string | null;
           role?: string;
+          share_phone_with_unverified_helpers?: boolean;
           timezone?: string;
           trust_level?: string;
           updated_at?: string;
+          verified_via?: string | null;
+          zz_probe4?: number | null;
+          zz_probe5?: number | null;
+          zz_probe7?: number | null;
+          zz_probe8?: number | null;
         };
         Update: {
           avatar_url?: string | null;
           created_at?: string;
           display_name?: string;
+          display_name_changed_at?: string | null;
           email?: string;
           home_place?: string | null;
           id?: string;
@@ -1540,15 +1699,21 @@ export type Database = {
           language?: string;
           location?: unknown;
           location_updated_at?: string | null;
-          notification_prefs?: Json;
+          notification_prefs?: NonNullable<Json>;
           onboarding_completed?: boolean;
           phone?: string | null;
           postal_code?: string | null;
           profile_bio?: string | null;
           role?: string;
+          share_phone_with_unverified_helpers?: boolean;
           timezone?: string;
           trust_level?: string;
           updated_at?: string;
+          verified_via?: string | null;
+          zz_probe4?: number | null;
+          zz_probe5?: number | null;
+          zz_probe7?: number | null;
+          zz_probe8?: number | null;
         };
         Relationships: [];
       };
@@ -1560,6 +1725,7 @@ export type Database = {
           srid: number;
           srtext: string | null;
         };
+        ComputedFields: never;
         Insert: {
           auth_name?: string | null;
           auth_srid?: number | null;
@@ -1585,6 +1751,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           balance_hours?: number;
           last_transaction_at?: string | null;
@@ -1627,12 +1794,13 @@ export type Database = {
           created_by: string | null;
           description: string;
           id: string;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           reference_id: string | null;
           reference_type: string;
           type: Database['public']['Enums']['timebank_tx_type'];
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           amount_hours: number;
           balance_after_hours: number;
@@ -1641,7 +1809,7 @@ export type Database = {
           created_by?: string | null;
           description: string;
           id?: string;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           reference_id?: string | null;
           reference_type: string;
           type: Database['public']['Enums']['timebank_tx_type'];
@@ -1655,7 +1823,7 @@ export type Database = {
           created_by?: string | null;
           description?: string;
           id?: string;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           reference_id?: string | null;
           reference_type?: string;
           type?: Database['public']['Enums']['timebank_tx_type'];
@@ -1706,6 +1874,7 @@ export type Database = {
           session_id: string;
           speed_mps: number | null;
         };
+        ComputedFields: never;
         Insert: {
           accuracy_meters?: number | null;
           altitude_meters?: number | null;
@@ -1745,7 +1914,7 @@ export type Database = {
       tracking_sessions: {
         Row: {
           booking_id: string;
-          business_log: Json;
+          business_log: NonNullable<Json>;
           created_at: string;
           ended_at: string | null;
           id: string;
@@ -1755,15 +1924,16 @@ export type Database = {
           latest_longitude: number | null;
           latest_recorded_at: string | null;
           latest_speed_mps: number | null;
-          milestones: Json;
+          milestones: NonNullable<Json>;
           started_at: string;
           total_distance_meters: number;
           total_duration_seconds: number;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           booking_id: string;
-          business_log?: Json;
+          business_log?: NonNullable<Json>;
           created_at?: string;
           ended_at?: string | null;
           id?: string;
@@ -1773,7 +1943,7 @@ export type Database = {
           latest_longitude?: number | null;
           latest_recorded_at?: string | null;
           latest_speed_mps?: number | null;
-          milestones?: Json;
+          milestones?: NonNullable<Json>;
           started_at?: string;
           total_distance_meters?: number;
           total_duration_seconds?: number;
@@ -1781,7 +1951,7 @@ export type Database = {
         };
         Update: {
           booking_id?: string;
-          business_log?: Json;
+          business_log?: NonNullable<Json>;
           created_at?: string;
           ended_at?: string | null;
           id?: string;
@@ -1791,7 +1961,7 @@ export type Database = {
           latest_longitude?: number | null;
           latest_recorded_at?: string | null;
           latest_speed_mps?: number | null;
-          milestones?: Json;
+          milestones?: NonNullable<Json>;
           started_at?: string;
           total_distance_meters?: number;
           total_duration_seconds?: number;
@@ -1813,6 +1983,7 @@ export type Database = {
           blocker_id: string;
           created_at: string;
         };
+        ComputedFields: never;
         Insert: {
           blocked_id: string;
           blocker_id?: string;
@@ -1866,6 +2037,7 @@ export type Database = {
           reviewed_by: string | null;
           status: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           details?: string | null;
@@ -1947,6 +2119,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           expires_at?: string | null;
@@ -2004,6 +2177,19 @@ export type Database = {
           },
         ];
       };
+      zz_probe_tbl9: {
+        Row: {
+          x: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          x?: number | null;
+        };
+        Update: {
+          x?: number | null;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       geography_columns: {
@@ -2016,6 +2202,7 @@ export type Database = {
           srid: number | null;
           type: string | null;
         };
+        ComputedFields: never;
         Relationships: [];
       };
       geometry_columns: {
@@ -2028,6 +2215,7 @@ export type Database = {
           srid: number | null;
           type: string | null;
         };
+        ComputedFields: never;
         Insert: {
           coord_dimension?: number | null;
           f_geometry_column?: unknown;
@@ -2057,6 +2245,7 @@ export type Database = {
           role: string | null;
           trust_level: string | null;
         };
+        ComputedFields: never;
         Insert: {
           avatar_url?: string | null;
           created_at?: string | null;
@@ -2085,8 +2274,14 @@ export type Database = {
         Args: { col: string; tbl: unknown };
         Returns: unknown;
       };
-      _postgis_pgsql_version: { Args: never; Returns: string };
-      _postgis_scripts_pgsql_version: { Args: never; Returns: string };
+      _postgis_pgsql_version: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      _postgis_scripts_pgsql_version: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
       _postgis_selectivity: {
         Args: { att_name: string; geom: unknown; mode?: string; tbl: unknown };
         Returns: number;
@@ -2204,8 +2399,21 @@ export type Database = {
             };
             Returns: string;
           };
+      admin_list_community_verifications: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          active_vouches: number;
+          display_name: string;
+          email: string;
+          role: string;
+          trust_level: string;
+          verified_via: string;
+          vouchee_id: string;
+          vouchers: Json;
+        }[];
+      };
       admin_list_helper_verifications: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           created_at: string;
           display_name: string;
@@ -2250,6 +2458,10 @@ export type Database = {
         Args: { p_booking_id: string };
         Returns: number;
       };
+      can_view_booking_private_location: {
+        Args: { p_booking_id: string };
+        Returns: boolean;
+      };
       cancel_contact_request: {
         Args: { p_request_id: string };
         Returns: {
@@ -2268,6 +2480,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      count_active_vouches: { Args: { p_profile_id: string }; Returns: number };
       create_emergency_card_link: {
         Args: { p_pet_id: string; p_token: string };
         Returns: {
@@ -2275,10 +2488,59 @@ export type Database = {
           id: string;
         }[];
       };
-      cron_function_authorization: { Args: never; Returns: string };
-      current_user_location: { Args: never; Returns: unknown };
-      delete_own_account: { Args: never; Returns: undefined };
-      disablelongtransactions: { Args: never; Returns: string };
+      cron_function_authorization: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      current_user_location: {
+        Args: Record<PropertyKey, never>;
+        Returns: unknown;
+      };
+      delete_own_account: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      disable_helper_mode: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          avatar_url: string | null;
+          created_at: string;
+          display_name: string;
+          display_name_changed_at: string | null;
+          email: string;
+          home_place: string | null;
+          id: string;
+          kiez_radius_km: number;
+          language: string;
+          location: unknown;
+          location_updated_at: string | null;
+          notification_prefs: NonNullable<Json>;
+          onboarding_completed: boolean;
+          phone: string | null;
+          postal_code: string | null;
+          profile_bio: string | null;
+          role: string;
+          share_phone_with_unverified_helpers: boolean;
+          timezone: string;
+          trust_level: string;
+          updated_at: string;
+          verified_via: string | null;
+          zz_probe4: number | null;
+          zz_probe5: number | null;
+          zz_probe7: number | null;
+          zz_probe8: number | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'profiles';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      disablelongtransactions: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
       dropgeometrycolumn:
         | {
             Args: {
@@ -2309,7 +2571,47 @@ export type Database = {
           }
         | { Args: { schema_name: string; table_name: string }; Returns: string }
         | { Args: { table_name: string }; Returns: string };
-      enablelongtransactions: { Args: never; Returns: string };
+      enable_helper_mode: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          avatar_url: string | null;
+          created_at: string;
+          display_name: string;
+          display_name_changed_at: string | null;
+          email: string;
+          home_place: string | null;
+          id: string;
+          kiez_radius_km: number;
+          language: string;
+          location: unknown;
+          location_updated_at: string | null;
+          notification_prefs: NonNullable<Json>;
+          onboarding_completed: boolean;
+          phone: string | null;
+          postal_code: string | null;
+          profile_bio: string | null;
+          role: string;
+          share_phone_with_unverified_helpers: boolean;
+          timezone: string;
+          trust_level: string;
+          updated_at: string;
+          verified_via: string | null;
+          zz_probe4: number | null;
+          zz_probe5: number | null;
+          zz_probe7: number | null;
+          zz_probe8: number | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'profiles';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      enablelongtransactions: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
       equals: { Args: { geom1: unknown; geom2: unknown }; Returns: boolean };
       find_nearby_helpers: {
         Args: {
@@ -2333,6 +2635,7 @@ export type Database = {
           rating: number;
           total_walks: number;
           trust_level: string;
+          verified_via: string;
         }[];
       };
       geometry: { Args: { '': string }; Returns: unknown };
@@ -2462,6 +2765,8 @@ export type Database = {
           slots: Json;
           total_walks: number;
           trust_level: string;
+          verified_via: string;
+          vouch_count: number;
         }[];
       };
       get_public_emergency_card: {
@@ -2484,7 +2789,7 @@ export type Database = {
           vet_phone: string;
         }[];
       };
-      gettransactionid: { Args: never; Returns: unknown };
+      gettransactionid: { Args: Record<PropertyKey, never>; Returns: unknown };
       haversine_distance: {
         Args: { lat1: number; lat2: number; lon1: number; lon2: number };
         Returns: number;
@@ -2776,7 +3081,7 @@ export type Database = {
         };
       };
       helper_search_origin: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           latitude: number;
           longitude: number;
@@ -2836,7 +3141,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      is_admin: { Args: never; Returns: boolean };
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_blocked_between: {
         Args: { p_user_a: string; p_user_b: string };
         Returns: boolean;
@@ -2849,9 +3154,9 @@ export type Database = {
         Args: { p_event_id: string; p_user_id: string };
         Returns: boolean;
       };
-      is_verified_helper: { Args: never; Returns: boolean };
+      is_verified_helper: { Args: Record<PropertyKey, never>; Returns: boolean };
       list_blocked_users: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           avatar_url: string;
           blocked_at: string;
@@ -2860,7 +3165,7 @@ export type Database = {
         }[];
       };
       list_favorite_helpers: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           available_days: number[];
           avatar_url: string;
@@ -2873,10 +3178,11 @@ export type Database = {
           rating: number;
           total_walks: number;
           trust_level: string;
+          verified_via: string;
         }[];
       };
       list_my_marketplace_inquiries: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           created_at: string;
           inquiry_id: string;
@@ -2890,8 +3196,22 @@ export type Database = {
           status: string;
         }[];
       };
+      list_my_vouches: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          counterpart_id: string;
+          counterpart_name: string;
+          counterpart_verified_via: string;
+          created_at: string;
+          direction: string;
+          note: string;
+          revoked_at: string;
+          status: Database['public']['Enums']['vouch_status'];
+          vouch_id: string;
+        }[];
+      };
       list_own_marketplace_inquiries: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           created_at: string;
           inquiry_id: string;
@@ -2905,8 +3225,11 @@ export type Database = {
           status: string;
         }[];
       };
-      longtransactionsenabled: { Args: never; Returns: boolean };
-      nearby_helper_count: { Args: never; Returns: number };
+      longtransactionsenabled: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      nearby_helper_count: { Args: Record<PropertyKey, never>; Returns: number };
       populate_geometry_columns:
         | { Args: { tbl_oid: unknown; use_typmod?: boolean }; Returns: number }
         | { Args: { use_typmod?: boolean }; Returns: string };
@@ -2922,21 +3245,60 @@ export type Database = {
         Args: { geomcolumn: string; geomschema: string; geomtable: string };
         Returns: string;
       };
-      postgis_extensions_upgrade: { Args: never; Returns: string };
-      postgis_full_version: { Args: never; Returns: string };
-      postgis_geos_version: { Args: never; Returns: string };
-      postgis_lib_build_date: { Args: never; Returns: string };
-      postgis_lib_revision: { Args: never; Returns: string };
-      postgis_lib_version: { Args: never; Returns: string };
-      postgis_libjson_version: { Args: never; Returns: string };
-      postgis_liblwgeom_version: { Args: never; Returns: string };
-      postgis_libprotobuf_version: { Args: never; Returns: string };
-      postgis_libxml_version: { Args: never; Returns: string };
-      postgis_proj_version: { Args: never; Returns: string };
-      postgis_scripts_build_date: { Args: never; Returns: string };
-      postgis_scripts_installed: { Args: never; Returns: string };
-      postgis_scripts_released: { Args: never; Returns: string };
-      postgis_svn_version: { Args: never; Returns: string };
+      postgis_extensions_upgrade: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      postgis_full_version: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      postgis_geos_version: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      postgis_lib_build_date: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      postgis_lib_revision: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      postgis_lib_version: { Args: Record<PropertyKey, never>; Returns: string };
+      postgis_libjson_version: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      postgis_liblwgeom_version: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      postgis_libprotobuf_version: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      postgis_libxml_version: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      postgis_proj_version: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      postgis_scripts_build_date: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      postgis_scripts_installed: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      postgis_scripts_released: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      postgis_svn_version: { Args: Record<PropertyKey, never>; Returns: string };
       postgis_type_name: {
         Args: {
           coord_dimension: number;
@@ -2945,11 +3307,18 @@ export type Database = {
         };
         Returns: string;
       };
-      postgis_version: { Args: never; Returns: string };
-      postgis_wagyu_version: { Args: never; Returns: string };
+      postgis_version: { Args: Record<PropertyKey, never>; Returns: string };
+      postgis_wagyu_version: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
       profile_accepts_contact_requests: {
         Args: { p_profile_id: string };
         Returns: boolean;
+      };
+      recalculate_community_verification: {
+        Args: { p_profile_id: string };
+        Returns: undefined;
       };
       record_hazard_sighting: {
         Args: {
@@ -2977,7 +3346,47 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      registered_user_count: { Args: never; Returns: number };
+      registered_user_count: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
+      rename_own_profile: {
+        Args: { p_display_name: string };
+        Returns: {
+          avatar_url: string | null;
+          created_at: string;
+          display_name: string;
+          display_name_changed_at: string | null;
+          email: string;
+          home_place: string | null;
+          id: string;
+          kiez_radius_km: number;
+          language: string;
+          location: unknown;
+          location_updated_at: string | null;
+          notification_prefs: NonNullable<Json>;
+          onboarding_completed: boolean;
+          phone: string | null;
+          postal_code: string | null;
+          profile_bio: string | null;
+          role: string;
+          share_phone_with_unverified_helpers: boolean;
+          timezone: string;
+          trust_level: string;
+          updated_at: string;
+          verified_via: string | null;
+          zz_probe4: number | null;
+          zz_probe5: number | null;
+          zz_probe7: number | null;
+          zz_probe8: number | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'profiles';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       respond_contact_request: {
         Args: { p_request_id: string; p_status: string };
         Returns: {
@@ -3001,6 +3410,27 @@ export type Database = {
         Returns: undefined;
       };
       revoke_emergency_card_link: { Args: { p_id: string }; Returns: undefined };
+      revoke_vouch: {
+        Args: { p_reason?: string; p_vouch_id: string };
+        Returns: {
+          created_at: string;
+          id: string;
+          note: string | null;
+          revoke_reason: string | null;
+          revoked_at: string | null;
+          revoked_by: string | null;
+          vouch_status: Database['public']['Enums']['vouch_status'];
+          vouchee_id: string;
+          vouchee_trust_before: string;
+          voucher_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'helper_vouches';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       save_own_private_address: {
         Args: { p_address: string; p_postal_code: string };
         Returns: undefined;
@@ -3948,7 +4378,7 @@ export type Database = {
           created_by: string | null;
           description: string;
           id: string;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           reference_id: string | null;
           reference_type: string;
           type: Database['public']['Enums']['timebank_tx_type'];
@@ -3962,7 +4392,7 @@ export type Database = {
         };
       };
       tracking_live_position: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           accuracy_meters: number;
           heading_degrees: number;
@@ -3987,6 +4417,72 @@ export type Database = {
           table_name: string;
         };
         Returns: string;
+      };
+      v_profile_display_name_changes: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          change_count: number;
+          last_changed_at: string;
+          next_allowed_at: string;
+        }[];
+      };
+      vouch_for_helper: {
+        Args: { p_helper_id: string; p_note?: string };
+        Returns: {
+          created_at: string;
+          id: string;
+          note: string | null;
+          revoke_reason: string | null;
+          revoked_at: string | null;
+          revoked_by: string | null;
+          vouch_status: Database['public']['Enums']['vouch_status'];
+          vouchee_id: string;
+          vouchee_trust_before: string;
+          voucher_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'helper_vouches';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      zz_c2: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          change_count: number;
+          last_changed_at: string;
+          next_allowed_at: string;
+        }[];
+      };
+      zz_probe9: { Args: Record<PropertyKey, never>; Returns: number };
+      zz_respond: { Args: { x: string; y: string }; Returns: undefined };
+      zz_ret: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          a: number;
+        }[];
+      };
+      zz_ret2: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          a: number;
+        }[];
+      };
+      zz_ret3: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          a: number;
+        }[];
+      };
+      zz_t3: { Args: Record<PropertyKey, never>; Returns: undefined };
+      zz_v: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          change_count: number;
+          last_changed_at: string;
+          next_allowed_at: string;
+        }[];
       };
     };
     Enums: {
@@ -4033,6 +4529,7 @@ export type Database = {
       timebank_tx_type: 'earned' | 'spent' | 'bonus' | 'adjustment' | 'transfer';
       verification_status: 'pending' | 'approved' | 'rejected' | 'expired';
       verification_type: 'id_document' | 'liability_insurance' | 'guarantor' | 'pet_owner_proof';
+      vouch_status: 'active' | 'revoked' | 'rejected';
     };
     CompositeTypes: {
       geometry_dump: {
@@ -4206,6 +4703,7 @@ export const Constants = {
       timebank_tx_type: ['earned', 'spent', 'bonus', 'adjustment', 'transfer'],
       verification_status: ['pending', 'approved', 'rejected', 'expired'],
       verification_type: ['id_document', 'liability_insurance', 'guarantor', 'pet_owner_proof'],
+      vouch_status: ['active', 'revoked', 'rejected'],
     },
   },
 } as const;

@@ -2,8 +2,10 @@
 
 import {
   useAdminHelperVerifications,
+  useCommunityVerifications,
   useOwnProfile,
   useReviewHelperVerification,
+  useRevokeVouch,
 } from '@pfotennetz/supabase';
 import { useState } from 'react';
 import { WebHeader } from '../../../components/WebHeader';
@@ -168,7 +170,160 @@ export default function HelperVerificationAdminPage() {
             );
           })}
         </div>
+
+        <CommunitySection />
       </div>
     </main>
+  );
+}
+
+type Voucher = { vouch_id: string; voucher_name: string; note: string | null };
+
+function parseVouchers(value: unknown): Voucher[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    if (typeof entry !== 'object' || entry === null) return [];
+    const record = entry as Record<string, unknown>;
+    return typeof record.vouch_id === 'string' && typeof record.voucher_name === 'string'
+      ? [
+          {
+            vouch_id: record.vouch_id,
+            voucher_name: record.voucher_name,
+            note: typeof record.note === 'string' ? record.note : null,
+          },
+        ]
+      : [];
+  });
+}
+
+function CommunitySection() {
+  const query = useCommunityVerifications();
+  const revoke = useRevokeVouch();
+  const [reasonById, setReasonById] = useState<Record<string, string>>({});
+  // Bürgschaften werden auch im Profil dieses Bereichs zurückgenommen, damit
+  // die Stichprobe ohne Umwege bearbeitet werden kann.
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+
+  if (query.isPending) {
+    return <p className="py-8 text-center text-on-surface-variant">Stichprobe wird geladen …</p>;
+  }
+  if (query.isError) {
+    return (
+      <p role="alert" className="mt-10 rounded-xl bg-error-container p-4 text-on-error-container">
+        Community-Verifizierungen konnten nicht geladen werden: {query.error.message}
+      </p>
+    );
+  }
+  const entries = query.data ?? [];
+
+  return (
+    <section className="mt-12">
+      <h2 className="text-2xl font-extrabold text-on-surface">Community-Verifizierungen</h2>
+      <p className="mt-2 max-w-2xl text-sm text-on-surface-variant">
+        Personen, die über zwei unabhängige Bürgschaften bestätigt sind. Identitätsprüfung und
+        Bürgschaft sind getrennt: Eine Bürgschaft ersetzt nie „Identität geprüft“.
+      </p>
+      {entries.length === 0 ? (
+        <div className="card mt-6 p-6 text-center text-on-surface-variant">
+          Noch keine Community-Verifizierungen.
+        </div>
+      ) : (
+        <ul className="mt-6 space-y-4">
+          {entries.map((entry) => {
+            const vouchers = parseVouchers(entry.vouchers);
+            const isCommunity = entry.verified_via === 'community';
+            return (
+              <li key={entry.vouchee_id} className="card p-5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="font-extrabold text-on-surface">{entry.display_name}</p>
+                    <p className="text-sm text-on-surface-variant">{entry.email}</p>
+                  </div>
+                  <span className="text-xs font-bold text-on-surface-variant">
+                    {isCommunity ? 'Von der Community bestätigt' : 'Nicht verifiziert'} ·{' '}
+                    {entry.active_vouches} aktive Bürgschaft(en)
+                  </span>
+                </div>
+                {vouchers.length > 0 ? (
+                  <ul className="mt-3 space-y-1 text-sm text-on-surface-variant">
+                    {vouchers.map((voucher) => (
+                      <li key={voucher.vouch_id}>
+                        <span className="font-semibold text-on-surface">
+                          {voucher.voucher_name}
+                        </span>
+                        {voucher.note ? ` – „${voucher.note}“` : ''}
+                        <button
+                          type="button"
+                          className="ml-3 text-xs font-bold text-error underline disabled:opacity-50"
+                          disabled={revoke.isPending || confirmId === voucher.vouch_id}
+                          onClick={() => setConfirmId(voucher.vouch_id)}
+                        >
+                          Bürgschaft prüfen
+                        </button>
+                        {confirmId === voucher.vouch_id ? (
+                          <span className="mt-2 block">
+                            <label
+                              className="block text-xs font-bold text-on-surface"
+                              htmlFor={`revoke-${voucher.vouch_id}`}
+                            >
+                              Grund der Rücknahme
+                            </label>
+                            <textarea
+                              id={`revoke-${voucher.vouch_id}`}
+                              className="input mt-1 min-h-16 py-2 text-sm"
+                              value={reasonById[voucher.vouch_id] ?? ''}
+                              onChange={(event) =>
+                                setReasonById((current) => ({
+                                  ...current,
+                                  [voucher.vouch_id]: event.target.value,
+                                }))
+                              }
+                            />
+                            <span className="mt-2 flex flex-wrap gap-3">
+                              <button
+                                type="button"
+                                className="btn-emergency"
+                                disabled={revoke.isPending}
+                                onClick={() => {
+                                  revoke.mutate(
+                                    {
+                                      vouchId: voucher.vouch_id,
+                                      reason: reasonById[voucher.vouch_id] ?? null,
+                                    },
+                                    { onSettled: () => setConfirmId(null) }
+                                  );
+                                }}
+                              >
+                                Bürgschaft zurücknehmen
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                onClick={() => setConfirmId(null)}
+                              >
+                                Abbrechen
+                              </button>
+                            </span>
+                          </span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-3 text-sm text-on-surface-variant">
+                    Keine aktiven Bürgschaften.
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {revoke.isError ? (
+        <p role="alert" className="mt-4 text-sm font-semibold text-error">
+          Bürgschaft konnte nicht zurückgenommen werden: {revoke.error.message}
+        </p>
+      ) : null}
+    </section>
   );
 }

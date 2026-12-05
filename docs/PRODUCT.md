@@ -20,7 +20,8 @@ und Web-Dashboard (Next.js). Vier Bereiche:
 2. **Sicherheit** — Gefahrenradar mit Meldungen und Moderation, Vermisst-Tier-Meldungen,
    Live-Tracking mit Sicherheitszone, digitale Notfallkarte.
 3. **Nachbarschaft** — Community-Events, Tauschbörse für Tierbedarf, Helfer:innen-Suche.
-4. **Vertrauen** — Verifizierung von Helfer:innen (ID + Haftpflichtnachweis, Admin-Freigabe),
+4. **Vertrauen** — Verifizierung von Helfer:innen (`verified_via`: Identität per Ausweis +
+   Haftpflichtnachweis mit Admin-Freigabe, oder Community-Bestätigung durch zwei Bürgschaften),
    Meldungen von Profilen, Blockieren.
 
 **Betreiber** ist eine Privatperson, kein Verein und kein Unternehmen. Es fließt kein Geld über
@@ -48,6 +49,8 @@ führt keine Zahlungen aus.
 
 - **Daten:** Supabase, Projekt `njkyujhbcolvtcnlahsk`, Region `eu-west-1`. Über 80 Migrationen;
   RLS auf allen nutzerbezogenen Tabellen.
+- **Helfersuche:** zeigt alle Helfenden (`role IN ('helper','admin')`), verifizierte zuerst.
+  Verifikation per `verified_via` (`identity` oder `community`) ist ein Badge, kein Tor.
 - **Mobile:** Expo, Android. Authentifizierung inkl. Fingerabdruck, Push über Expo Push API,
   Hintergrundstandort mit Sicherheitszone, QR-Scanner für geteilte Notfallkarten-Links.
 - **Web:** Next.js Standalone-Container auf dem NAS (`192.168.188.42`) hinter Caddy unter
@@ -65,26 +68,32 @@ führt keine Zahlungen aus.
 
 ## 4. Entscheidungen
 
-| # | Entscheidung | Begründung |
-| --- | --- | --- |
-| D1 | Privatperson als Betreiber, kein Verein, kein Gewerbe | Trägt Verantwortung klar, vermeidet unbegründete Rechtsform |
-| D2 | Keine Geldversprechen: „2.500 € Schutzgarantie", „SmartLock-Treuhand", „Versicherungsschutz" entfallen | Als Privatperson nicht absicherbar |
-| D3 | EUR-Vergütung bleibt wie gebaut, ohne Zahlungsverkehr | Feature funktioniert, Zahlung ist Sache der Beteiligten |
-| D4 | Profilfotos bleiben public und werden in der Datenschutzerklärung benannt | Aufwand/Nutzen; Pflicht zur Ehrlichkeit bleibt |
-| D5 | Push: Gefahr- und Vermisst-Warnungen an, alle übrigen Kategorien aus | Zweck der App, Rest ist Opt-in |
-| D6 | Einwilligungen werden in einer Tabelle mit Typ, Version und Zeitpunkt gespeichert | Nachweispflicht nach Art. 7 Abs. 1 DSGVO |
-| D7 | Rechtsgrundlagen pro Zweck (tabellarisch), Einwilligungsfälle als lit. a | Pauschale Grundlage deckt Standort/Push/Notfall-Link nicht |
-| D8 | Push-Worker wird Supabase Edge Function mit `pg_cron`; GitHub-Workflow entfällt | Kein Drittland-Transfer, ein Geheimnis weniger, zuverlässiger Cron |
-| D9 | NAS bleibt Web-Host, kein Backup, dafür Restart-Policy und Uptime-Check | Container ist zustandslos; Ausfall kostet Verfügbarkeit, keine Daten |
-| D10 | Notfallkarte: App ist Hauptweg, öffentlicher Link bleibt Nebenkanal ohne Ausfallschutz | Link ist gebaut und hilft Dritten; keine zweite Infrastruktur |
-| D11 | Kein QR-Code auf der Notfallkarte | Geteilter Link erfüllt denselben Zweck; Scanner bleibt |
-| D12 | Aufbewahrungsfristen werden technisch durchgesetzt, dann deklariert | Nicht versprechen, was die Datenbank nicht tut |
-| D13 | `trust_level`: `bronze→basic`, `gold→silver`, engerer CHECK, UI zeigt „verifiziert/nicht verifiziert" | Daten ehrlich machen, ohne alle RPCs umzugraben |
-| D14 | Marktplatz bekommt einen Posteingang für Interessenanfragen | Anfragen dürfen nicht ins Leere laufen |
-| D15 | Blockieren wird im Web ergänzt | Parität; serverseitig greift es bereits |
-| D16 | Android ist der Release-Kanal; iOS ist ein eigenes späteres Projekt | Kein iOS-Build vorhanden |
-| D17 | Data-Safety und Datenschutzerklärung stammen aus derselben Daten-Inventur | Widersprüche werden unmöglich |
-| D18 | Diese Datei ersetzt die alte Spezifikation; jene wird archiviert | Zwei gültige Specs verrotten |
+| #   | Entscheidung                                                                                                                                        | Begründung                                                                                                                  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Privatperson als Betreiber, kein Verein, kein Gewerbe                                                                                               | Trägt Verantwortung klar, vermeidet unbegründete Rechtsform                                                                 |
+| D2  | Keine Geldversprechen: „2.500 € Schutzgarantie", „SmartLock-Treuhand", „Versicherungsschutz" entfallen                                              | Als Privatperson nicht absicherbar                                                                                          |
+| D3  | EUR-Vergütung bleibt wie gebaut, ohne Zahlungsverkehr                                                                                               | Feature funktioniert, Zahlung ist Sache der Beteiligten                                                                     |
+| D4  | Profilfotos bleiben public und werden in der Datenschutzerklärung benannt                                                                           | Aufwand/Nutzen; Pflicht zur Ehrlichkeit bleibt                                                                              |
+| D5  | Push: Gefahr- und Vermisst-Warnungen an, alle übrigen Kategorien aus                                                                                | Zweck der App, Rest ist Opt-in                                                                                              |
+| D6  | Einwilligungen werden in einer Tabelle mit Typ, Version und Zeitpunkt gespeichert                                                                   | Nachweispflicht nach Art. 7 Abs. 1 DSGVO                                                                                    |
+| D7  | Rechtsgrundlagen pro Zweck (tabellarisch), Einwilligungsfälle als lit. a                                                                            | Pauschale Grundlage deckt Standort/Push/Notfall-Link nicht                                                                  |
+| D8  | Push-Worker wird Supabase Edge Function mit `pg_cron`; GitHub-Workflow entfällt                                                                     | Kein Drittland-Transfer, ein Geheimnis weniger, zuverlässiger Cron                                                          |
+| D9  | NAS bleibt Web-Host, kein Backup, dafür Restart-Policy und Uptime-Check                                                                             | Container ist zustandslos; Ausfall kostet Verfügbarkeit, keine Daten                                                        |
+| D10 | Notfallkarte: App ist Hauptweg, öffentlicher Link bleibt Nebenkanal ohne Ausfallschutz                                                              | Link ist gebaut und hilft Dritten; keine zweite Infrastruktur                                                               |
+| D11 | Kein QR-Code auf der Notfallkarte                                                                                                                   | Geteilter Link erfüllt denselben Zweck; Scanner bleibt                                                                      |
+| D12 | Aufbewahrungsfristen werden technisch durchgesetzt, dann deklariert                                                                                 | Nicht versprechen, was die Datenbank nicht tut                                                                              |
+| D13 | `trust_level`: `bronze→basic`, `gold→silver`, engerer CHECK, UI zeigt „verifiziert/nicht verifiziert"                                               | Daten ehrlich machen, ohne alle RPCs umzugraben                                                                             |
+| D14 | Marktplatz bekommt einen Posteingang für Interessenanfragen                                                                                         | Anfragen dürfen nicht ins Leere laufen                                                                                      |
+| D15 | Blockieren wird im Web ergänzt                                                                                                                      | Parität; serverseitig greift es bereits                                                                                     |
+| D16 | Android ist der Release-Kanal; iOS ist ein eigenes späteres Projekt                                                                                 | Kein iOS-Build vorhanden                                                                                                    |
+| D17 | Data-Safety und Datenschutzerklärung stammen aus derselben Daten-Inventur                                                                           | Widersprüche werden unmöglich                                                                                               |
+| D18 | Diese Datei ersetzt die alte Spezifikation; jene wird archiviert                                                                                    | Zwei gültige Specs verrotten                                                                                                |
+| D19 | Helfen erfordert keine Prüfung mehr: `role = 'helper'` genügt, die Suche öffnet für alle Helfenden                                                  | Eine Person kann deutschlandweit nicht vorab jeden prüfen; erzwungene Prüfung hieße faktisch „nur dein Umkreis darf helfen“ |
+| D20 | `trust_level` ist nur noch ein Badge; `profiles.verified_via` nennt die Herkunft (`identity` = Ausweis/Haftpflicht, `community` = Bürgschaft)       | Ein einziger Wert war gleichzeitig Rolle und Badge – das war die Ursache des Gates                                          |
+| D21 | Verifizierung per Community-Bürgschaft (Web-of-Trust): max. 2 aktive Bürgschaften je Bürge, 30 Tage Abstand, 2 Bürgschaften = „Community-bestätigt“ | Skaliert ohne eigene Zeit; Stichprobe und Widerruf halten es ehrlich                                                        |
+| D22 | Eine Bürgschaft ist nie „Identität geprüft“; exakte Adresse und Namen bleiben der ID-Prüfung vorbehalten                                            | Wer nur durch Freunde bestätigt ist, soll nicht in dieselbe Schublade fallen                                                |
+| D23 | Anzeigename ist serverseitig gebunden: max. 2 Änderungen pro Jahr, keine im ersten Monat                                                            | Wer ungeprüft erscheint, darf sich nicht als beliebige Person ausgeben                                                      |
+| D24 | `verifications`-RLS erlaubt kein Selbst-Freigeben mehr; Status und Prüferdaten sind server-managed                                                  | Der Admin-Flow zählte `approved`-Zeilen, nicht wer sie gesetzt hat                                                          |
 
 ---
 
@@ -151,11 +160,11 @@ randlose Anzeige" mit `Window.getStatusBarColor`, `Window.setStatusBarColor`,
 Seit Android 15 sind diese Aufrufe wirkungslos. Play findet sie per statischer Analyse im Bundle.
 Alle drei Fundstellen liegen in Bibliotheken, keine im App-Code:
 
-| Fundstelle | Herkunft |
-| --- | --- |
-| `StatusBarModule.runGuarded`, `StatusBarModule.getTypedExportedConstants` | React Native 0.86.3, wird beim Start initialisiert |
-| `WindowUtilKt.enableEdgeToEdge` | React Native, aktiv durch `edgeToEdgeEnabled=true` |
-| `com.google.android.material.bottomsheet.a.onCreate` | Material Components 1.13.0 (per `gradlew dependencies` bestätigt) |
+| Fundstelle                                                                | Herkunft                                                          |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `StatusBarModule.runGuarded`, `StatusBarModule.getTypedExportedConstants` | React Native 0.86.3, wird beim Start initialisiert                |
+| `WindowUtilKt.enableEdgeToEdge`                                           | React Native, aktiv durch `edgeToEdgeEnabled=true`                |
+| `com.google.android.material.bottomsheet.a.onCreate`                      | Material Components 1.13.0 (per `gradlew dependencies` bestätigt) |
 
 Der eigene Code ist sauber: `expo-status-bar` wird nur mit `style` benutzt (kein
 `backgroundColor`), `expo-navigation-bar` ist nicht installiert, und

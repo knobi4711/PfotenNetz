@@ -99,11 +99,29 @@ export async function updateOwnProfile(
 
   const userId = await requireUserId(client);
   const phone = input.phone === null || input.phone.trim() === '' ? null : input.phone.trim();
+  const newDisplayName = input.displayName.trim();
+
+  // Der Anzeigename ist server-managed (Name = Identität). `rename_own_profile`
+  // ist deshalb die einzige Stelle, die ihn setzt; es prüft auch, wie oft das
+  // Konto ihn ändern darf. Telefonnummer ist frei editierbar.
+  const { data: renamedProfile, error: renameError } = await client.rpc('rename_own_profile', {
+    p_display_name: newDisplayName,
+  });
+  if (renameError) throw renameError;
+  void renamedProfile;
+
+  const { error: phoneError } = await client.from('profiles').update({ phone }).eq('id', userId);
+  if (phoneError) throw phoneError;
+
+  const { error: addressError } = await client.rpc('save_own_private_address', {
+    p_address: input.privateAddress.trim(),
+    p_postal_code: input.postalCode.trim(),
+  });
+  if (addressError) throw addressError;
+
   const { data, error } = await client
     .from('profiles')
     .update({
-      display_name: input.displayName.trim(),
-      phone,
       postal_code: input.postalCode.trim(),
       ...(input.profileBio !== undefined ? { profile_bio: input.profileBio?.trim() || null } : {}),
       kiez_radius_km: input.kiezRadiusKm,
@@ -114,11 +132,6 @@ export async function updateOwnProfile(
     .single();
 
   if (error) throw error;
-  const { error: addressError } = await client.rpc('save_own_private_address', {
-    p_address: input.privateAddress.trim(),
-    p_postal_code: input.postalCode.trim(),
-  });
-  if (addressError) throw addressError;
   return data;
 }
 

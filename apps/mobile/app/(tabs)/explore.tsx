@@ -13,6 +13,7 @@ import {
   useNearbyHelpers,
   useOwnPets,
   useToggleHelperFavorite,
+  verifiedViaLabel,
   type HelperSummary,
   type NearbyHelper,
   type BookingType,
@@ -53,10 +54,8 @@ const SPECIES = [
 ] as const;
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'] as const;
 
-function trustLabel(trustLevel: string): string {
-  if (trustLevel === 'gold') return 'Gold-verifiziert';
-  if (trustLevel === 'silver') return 'Silber-verifiziert';
-  return trustLevel;
+function trustLabel(trustLevel: string, verifiedVia: string | null): string {
+  return verifiedViaLabel(trustLevel, verifiedVia).longLabel;
 }
 
 function helperInitial(name: string): string {
@@ -229,7 +228,7 @@ function HelperCard({
             <View style={styles.helperMain}>
               <Text style={[styles.helperName, { color: c.onSurface }]}>{helper.display_name}</Text>
               <Text style={[styles.helperTrust, { color: c.onSurfaceVariant }]}>
-                {trustLabel(helper.trust_level)}
+                {trustLabel(helper.trust_level, helper.verified_via)}
               </Text>
             </View>
             <Text style={[styles.distance, { color: c.primary }]}>
@@ -322,7 +321,7 @@ export default function ExploreScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <AppHeader
           title="Helfer:innen in der Nachbarschaft"
-          subtitle={`Verifizierte Unterstützung rund um das ${homeLabel}.`}
+          subtitle={`Unterstützung rund um das ${homeLabel} – geprüfte Identitäten zuerst.`}
           onNotifications={() => {
             router.push('/(tabs)/tracking');
           }}

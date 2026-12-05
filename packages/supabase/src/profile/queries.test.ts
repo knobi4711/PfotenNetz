@@ -85,10 +85,16 @@ describe('profile queries', () => {
     });
 
     expect(result).toEqual(updated);
-    const updateCall = calls.find((call) => call.values !== undefined);
+    // Der Anzeigename geht über den Server-RPC: Er ist identitätsgebunden.
+    expect(calls.find((call) => call.table === 'rpc:rename_own_profile')?.values).toEqual({
+      p_display_name: 'Anna',
+    });
+    const phoneCall = calls.find((call) => call.table === 'profiles' && call.values !== undefined);
+    expect(phoneCall?.values).toHaveProperty('phone', null);
+    const updateCall = calls
+      .filter((call) => call.table === 'profiles' && call.values !== undefined)
+      .at(-1);
     expect(updateCall?.values).toEqual({
-      display_name: 'Anna',
-      phone: null,
       postal_code: '10115',
       kiez_radius_km: 1.5,
     });
@@ -190,10 +196,10 @@ describe('profile queries', () => {
       },
     });
 
-    const updateCall = calls.find((call) => call.values !== undefined);
+    const updateCall = calls
+      .filter((call) => call.table === 'profiles' && call.values !== undefined)
+      .at(-1);
     expect(updateCall?.values).toEqual({
-      display_name: 'Anna',
-      phone: null,
       postal_code: '10115',
       kiez_radius_km: 1.5,
       notification_prefs: {

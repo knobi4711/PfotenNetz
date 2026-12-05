@@ -119,6 +119,8 @@ export interface HelperDetail {
   display_name: string;
   avatar_url: string | null;
   trust_level: string;
+  /** 'identity' | 'community' | null – Herkunft der Verifizierung. */
+  verified_via: string | null;
   latitude: number;
   longitude: number;
   distance_km: number | null;
@@ -126,6 +128,8 @@ export interface HelperDetail {
   total_walks: number;
   available_days: number[];
   slots: HelperSlot[];
+  /** Anzahl aktiver Community-Bürgschaften. */
+  vouch_count: number;
 }
 
 /** Privacy-preserving helper detail (rounded coords, rating, active slots). */
@@ -154,6 +158,7 @@ export type HelperSummary = Pick<
   | 'display_name'
   | 'avatar_url'
   | 'trust_level'
+  | 'verified_via'
   | 'distance_km'
   | 'rating'
   | 'total_walks'

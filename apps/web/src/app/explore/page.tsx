@@ -14,6 +14,7 @@ import {
   useNearbyHelpers,
   useOwnPets,
   useToggleHelperFavorite,
+  verifiedViaLabel,
   type UserReportReason,
   type BookingType,
   type FavoriteHelper,
@@ -237,7 +238,8 @@ function FavoriteHelperCard({
               {helper.display_name}
             </span>
             <span className="block text-sm text-on-surface-variant">
-              Verifiziert · {formatFavoriteDistance(helper.distance_km)}
+              {verifiedViaLabel(helper.trust_level, helper.verified_via).longLabel} ·{' '}
+              {formatFavoriteDistance(helper.distance_km)}
             </span>
           </span>
         </div>
@@ -291,7 +293,9 @@ function HelperCard({
             </span>
             <span>
               <span className="block font-extrabold text-on-surface">{helper.display_name}</span>
-              <span className="text-sm text-on-surface-variant">Verifiziert</span>
+              <span className="text-sm text-on-surface-variant">
+                {verifiedViaLabel(helper.trust_level, helper.verified_via).longLabel}
+              </span>
             </span>
           </div>
           <span className="text-sm font-bold text-primary">
@@ -378,7 +382,7 @@ export default function ExplorePage() {
             Helfer:innen in der Nachbarschaft
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-on-surface-variant">
-            {`Verifizierte Unterstützung rund um das ${homeLabel} – ohne zusätzliche Standortfreigabe.`}
+            {`Unterstützung rund um das ${homeLabel} ohne zusätzliche Standortfreigabe – geprüfte Identitäten zuerst.`}
           </p>
         </div>
         <section

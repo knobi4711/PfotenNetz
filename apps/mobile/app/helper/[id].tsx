@@ -12,7 +12,12 @@ import {
   useCreateUserReport,
   useFavoriteHelpers,
   useHelperDetail,
+  useMyVouches,
+  useOwnProfile,
   useToggleHelperFavorite,
+  useVouchForHelper,
+  verifiedViaLabel,
+  vouchErrorMessage,
   type UserReportReason,
 } from '@pfotennetz/supabase';
 import { bookingTypeLabels } from '../../lib/booking';
@@ -34,10 +39,8 @@ import {
 
 const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'] as const;
 
-function trustLabel(trustLevel: string): string {
-  if (trustLevel === 'gold') return 'Gold-verifiziert';
-  if (trustLevel === 'silver') return 'Silber-verifiziert';
-  return trustLevel;
+function trustLabel(trustLevel: string, verifiedVia: string | null): string {
+  return verifiedViaLabel(trustLevel, verifiedVia).longLabel;
 }
 
 export default function HelperDetailScreen() {
@@ -67,7 +70,10 @@ export default function HelperDetailScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: c.surface }]}>
       <ScrollView contentContainerStyle={styles.content}>
-        <AppHeader title="Helfer-Profil" subtitle="Verifiziert, erfahren und in deiner Nähe." />
+        <AppHeader
+          title="Helfer-Profil"
+          subtitle="Erfahren, in deiner Nähe und ehrlich gekennzeichnet."
+        />
         <BackButton onPress={() => router.back()} />
 
         {detailQuery.isPending ? (
@@ -95,7 +101,7 @@ export default function HelperDetailScreen() {
                 <View style={styles.headerMain}>
                   <Text style={[styles.name, { color: c.onSurface }]}>{detail.display_name}</Text>
                   <Text style={[styles.trust, { color: c.onSurfaceVariant }]}>
-                    {trustLabel(detail.trust_level)}
+                    {trustLabel(detail.trust_level, detail.verified_via)}
                   </Text>
                 </View>
               </View>
@@ -116,6 +122,10 @@ export default function HelperDetailScreen() {
                 }
               />
               <InfoRow label="Abgeschlossene Einsätze" value={String(detail.total_walks)} />
+              <InfoRow
+                label="Community-Bürgschaften"
+                value={Number(detail.vouch_count) > 0 ? String(detail.vouch_count) : 'Noch keine'}
+              />
               <InfoRow
                 label="Regelmäßig verfügbar"
                 value={formatAvailableDays(detail.available_days)}
@@ -237,6 +247,7 @@ export default function HelperDetailScreen() {
                 }}
               />
             )}
+            <VouchCard helperId={detail.helper_id} displayedName={detail.display_name} />
             <ActionButton
               title="Zurück zur Karte"
               variant="secondary"
@@ -331,6 +342,95 @@ export default function HelperDetailScreen() {
         )}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/**
+ * Bürgschaft: nur für verifizierte Helfer:innen sichtbar und nutzbar.
+ * Die Serverregeln (max. zwei aktive, 30 Tage Abstand, nie für bereits
+ * Verifizierte) sind die Wahrheit; diese Karte erklärt sie nur.
+ */
+function VouchCard({ helperId, displayedName }: { helperId: string; displayedName: string }) {
+  const c = usePalette();
+  const profile = useOwnProfile();
+  const detail = useHelperDetail(helperId);
+  const vouches = useMyVouches();
+  const vouch = useVouchForHelper();
+  const [note, setNote] = useState('');
+  const viewer = profile.data;
+
+  if (viewer === null || viewer === undefined || viewer.verified_via === null) {
+    return (
+      <Card>
+        <SectionTitle>Für jemanden bürgen</SectionTitle>
+        <Text style={[styles.privacy, { color: c.onSurfaceVariant }]}>
+          Bürgschaften dürfen nur verifizierte Helfer:innen abgeben. Du kannst für {displayedName}{' '}
+          erst bürgen, wenn du selbst als „Identität geprüft“ oder „Community-bestätigt“ freigegeben
+          bist.
+        </Text>
+      </Card>
+    );
+  }
+
+  const alreadyVouched = (vouches.data ?? []).some(
+    (entry) => entry.direction === 'given' && entry.counterpart_id === helperId
+  );
+  const verified = detail.data?.verified_via != null;
+
+  if (verified) {
+    return (
+      <Card>
+        <SectionTitle>Für jemanden bürgen</SectionTitle>
+        <Text style={[styles.privacy, { color: c.onSurfaceVariant }]}>
+          {displayedName} ist bereits verifiziert – eine zusätzliche Bürgschaft ändert daran nichts.
+        </Text>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <SectionTitle>Für {displayedName} bürgen</SectionTitle>
+      <Text style={[styles.privacy, { color: c.onSurfaceVariant }]}>
+        Eine Bürgschaft ist eine persönliche Aussage: Du hast {displayedName} real getroffen und
+        empfiehlst sie oder ihn weiter. Zwei unabhängige Bürgschaften vergeben „Community-bestätigt“
+        – nie „Identität geprüft“. Du darfst höchstens zwei aktive Bürgschaften halten, jeweils 30
+        Tage Abstand.
+      </Text>
+      {alreadyVouched ? (
+        <Text style={[styles.privacy, { color: c.secondary }]}>
+          Du hast für {displayedName} bereits gebürgt. Widerrufen kannst du das im eigenen Profil.
+        </Text>
+      ) : (
+        <>
+          <TextInput
+            accessibilityLabel="Notiz zur Bürgschaft, optional"
+            editable={!vouch.isPending}
+            maxLength={500}
+            multiline
+            onChangeText={setNote}
+            placeholder="Warum bürgst du? (optional)"
+            placeholderTextColor={c.placeholder}
+            style={[
+              styles.messageInput,
+              {
+                backgroundColor: c.surfaceContainerLow,
+                borderColor: c.outlineVariant,
+                color: c.onSurface,
+              },
+            ]}
+            value={note}
+          />
+          {vouch.isError ? <ErrorBox message={vouchErrorMessage(vouch.error)} /> : null}
+          <ActionButton
+            title="Für diese Person bürgen"
+            variant="secondary"
+            pending={vouch.isPending}
+            onPress={() => vouch.mutate({ helperId, note: note.trim() || null })}
+          />
+        </>
+      )}
+    </Card>
   );
 }
 
