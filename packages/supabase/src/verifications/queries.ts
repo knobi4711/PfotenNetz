@@ -8,6 +8,10 @@ export type AdminHelperVerification =
 
 export const HELPER_VERIFICATION_TYPES: VerificationType[] = ['id_document', 'liability_insurance'];
 
+const VERIFICATION_BUCKET = 'verification-docs';
+const MAX_BYTES = 20 * 1024 * 1024;
+const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
+
 async function requireUserId(client: SupabaseClient<Database>): Promise<string> {
   const {
     data: { user },
@@ -31,9 +35,9 @@ export async function fetchOwnVerifications(
 }
 
 /**
- * Requests helper status by opening the required verification checks.
- * role/trust_level stay server-managed (admin approval upgrades them);
- * this only creates pending verification rows, idempotent per type.
+ * Legt die Prüfanfragen für Ausweis und Haftpflicht an und liefert ALLE eigenen
+ * Zeilen zurück. Bereits vorhandene `pending`- oder `approved`-Einträge werden
+ * nicht dupliziert, damit ein zweiter Aufruf nichts kaputt macht.
  */
 export async function requestHelperStatus(
   client: SupabaseClient<Database>
@@ -60,6 +64,127 @@ export async function requestHelperStatus(
     .select('*');
   if (error) throw error;
   return [...(data ?? []), ...existing];
+}
+
+export interface VerificationFile {
+  fileData: ArrayBuffer;
+  contentType?: string;
+  fileName?: string;
+}
+
+function extensionFor(contentType: string): string {
+  if (contentType === 'application/pdf') return 'pdf';
+  if (contentType === 'image/png') return 'png';
+  return 'jpg';
+}
+
+function safeFileName(contentType: string, fileName?: string): string {
+  const raw = (fileName ?? '').trim();
+  const base = raw !== '' ? raw.replace(/\.[^.]+$/, '') : 'dokument';
+  const cleaned = base
+    .replace(/[^a-zA-Z0-9._-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  const prefix = cleaned.length > 0 ? cleaned : 'dokument';
+  return [prefix, String(Date.now()), extensionFor(contentType)].join('.');
+}
+
+/**
+ * Lädt einen Verifizierungsnachweis in den privaten Bucket und verknüpft ihn mit
+ * der eigenen Prüfanfrage. Datei und Zeile müssen zusammenpassen: erst die
+ * Datei, dann die Prüfung, ob die Zeile noch offen ist — sonst wird die Datei
+ * wieder entfernt, damit nichts verwaist.
+ */
+export async function uploadVerificationFile(
+  client: SupabaseClient<Database>,
+  input: { verificationId: string; file: VerificationFile }
+): Promise<Verification> {
+  const userId = await requireUserId(client);
+  const contentType = input.file.contentType ?? '';
+  if (!(ALLOWED_TYPES as readonly string[]).includes(contentType)) {
+    throw new Error('Bitte lade ein PDF, JPG oder PNG hoch.');
+  }
+  if (input.file.fileData.byteLength > MAX_BYTES) {
+    throw new Error('Die Datei darf höchstens 20 MB groß sein.');
+  }
+
+  const { data: verification, error: loadError } = await client
+    .from('verifications')
+    .select('*')
+    .eq('id', input.verificationId)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (loadError) throw loadError;
+  if (verification === null) throw new Error('Prüfanfrage nicht gefunden.');
+  if (verification.status !== 'pending') {
+    throw new Error('Diese Prüfanfrage ist nicht mehr offen.');
+  }
+
+  const path = `${userId}/${safeFileName(contentType, input.file.fileName)}`;
+  const upload = await client.storage.from(VERIFICATION_BUCKET).upload(path, input.file.fileData, {
+    contentType,
+    upsert: true,
+  });
+  if (upload.error) throw upload.error;
+
+  const storagePaths = Array.from(new Set([...(verification.storage_paths ?? []), path]));
+  const { data: updated, error: updateError } = await client
+    .from('verifications')
+    .update({ storage_paths: storagePaths })
+    .eq('id', verification.id)
+    .eq('user_id', userId)
+    .select('*')
+    .single();
+
+  if (updateError) {
+    await client.storage.from(VERIFICATION_BUCKET).remove([path]);
+    throw updateError;
+  }
+  return updated;
+}
+
+/** Entfernt einen Nachweis wieder aus Storage und Prüfanfrage. */
+export async function removeVerificationFile(
+  client: SupabaseClient<Database>,
+  input: { verificationId: string; path: string }
+): Promise<Verification> {
+  const userId = await requireUserId(client);
+  const { data: verification, error: loadError } = await client
+    .from('verifications')
+    .select('*')
+    .eq('id', input.verificationId)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (loadError) throw loadError;
+  if (verification === null) throw new Error('Prüfanfrage nicht gefunden.');
+  if (verification.status !== 'pending') {
+    throw new Error('Diese Prüfanfrage ist nicht mehr offen.');
+  }
+
+  await client.storage.from(VERIFICATION_BUCKET).remove([input.path]);
+  const storagePaths = (verification.storage_paths ?? []).filter((entry) => entry !== input.path);
+  const { data: updated, error } = await client
+    .from('verifications')
+    .update({ storage_paths: storagePaths })
+    .eq('id', verification.id)
+    .eq('user_id', userId)
+    .select('*')
+    .single();
+  if (error) throw error;
+  return updated;
+}
+
+/** Lädt einen eigenen Nachweis zur Anzeige (nur der Besitzer kann ihn sehen). */
+export async function createVerificationFileUrl(
+  client: SupabaseClient<Database>,
+  path: string,
+  expiresInSeconds = 300
+): Promise<string> {
+  const { data, error } = await client.storage
+    .from(VERIFICATION_BUCKET)
+    .createSignedUrl(path, expiresInSeconds);
+  if (error) throw error;
+  return data.signedUrl;
 }
 
 /** Pending helper verification requests; the database function enforces admin access. */

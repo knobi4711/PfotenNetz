@@ -5,10 +5,106 @@ import {
   useEnableHelperMode,
   useMyVouches,
   useOwnProfile,
+  useOwnVerifications,
+  useRemoveVerificationFile,
   useRequestHelperStatus,
+  useUploadVerificationFile,
   verifiedViaLabel,
+  type Verification,
 } from '@pfotennetz/supabase';
 import { useState } from 'react';
+
+const VERIFICATION_LABELS: Record<string, string> = {
+  id_document: 'Ausweisdokument',
+  liability_insurance: 'Haftpflichtversicherung',
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: 'In Prüfung',
+  approved: 'Bestätigt',
+  rejected: 'Abgelehnt',
+  expired: 'Abgelaufen',
+};
+
+function fileName(path: string): string {
+  const parts = path.split('/');
+  return parts[parts.length - 1] ?? path;
+}
+
+/** Datei je offener Prüfanfrage: hochladen, auflisten, wieder entfernen. */
+function VerificationUploader({ verification }: { verification: Verification }) {
+  const upload = useUploadVerificationFile();
+  const remove = useRemoveVerificationFile();
+  const isPending = verification.status === 'pending';
+
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    const buffer = await file.arrayBuffer();
+    upload.mutate({
+      verificationId: verification.id,
+      file: { fileData: buffer, contentType: file.type, fileName: file.name },
+    });
+  };
+
+  return (
+    <li className="rounded-xl border border-outline-variant/40 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-bold text-on-surface">
+          {VERIFICATION_LABELS[verification.type] ?? verification.type}
+        </p>
+        <span className="text-sm text-on-surface-variant">
+          {STATUS_LABELS[verification.status] ?? verification.status}
+        </span>
+      </div>
+      {verification.storage_paths.length > 0 ? (
+        <ul className="mt-2 space-y-1">
+          {verification.storage_paths.map((path) => (
+            <li key={path} className="flex items-center justify-between gap-2 text-sm">
+              <span className="truncate text-on-surface">{fileName(path)}</span>
+              {isPending ? (
+                <button
+                  type="button"
+                  className="shrink-0 text-xs font-bold text-error underline disabled:opacity-50"
+                  disabled={remove.isPending}
+                  onClick={() => remove.mutate({ verificationId: verification.id, path })}
+                >
+                  Entfernen
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-sm text-on-surface-variant">Noch kein Dokument hochgeladen.</p>
+      )}
+      {isPending ? (
+        <label className="btn-secondary mt-3 inline-block cursor-pointer">
+          {upload.isPending ? 'Wird hochgeladen …' : 'Dokument auswählen'}
+          <input
+            type="file"
+            accept="application/pdf,image/jpeg,image/png"
+            className="sr-only"
+            disabled={upload.isPending}
+            onChange={(event) => {
+              void onFile(event.target.files?.[0]);
+              event.currentTarget.value = '';
+            }}
+          />
+        </label>
+      ) : null}
+      {upload.isError ? (
+        <p role="alert" className="mt-2 text-sm text-error">
+          Upload fehlgeschlagen: {upload.error.message}
+        </p>
+      ) : null}
+      {remove.isError ? (
+        <p role="alert" className="mt-2 text-sm text-error">
+          Datei konnte nicht entfernt werden: {remove.error.message}
+        </p>
+      ) : null}
+    </li>
+  );
+}
 
 /**
  * Pendant zur mobilen Helper-Status-Karte. Helfen braucht keine Prüfung mehr:
@@ -21,6 +117,7 @@ export function HelperStatusCard({ className = '' }: { className?: string }) {
   const requestVerification = useRequestHelperStatus();
   const enableHelper = useEnableHelperMode();
   const disableHelper = useDisableHelperMode();
+  const verifications = useOwnVerifications();
   const [confirmedDisable, setConfirmedDisable] = useState(false);
 
   if (profile.isPending) {
@@ -48,6 +145,9 @@ export function HelperStatusCard({ className = '' }: { className?: string }) {
   const badge = verifiedViaLabel(value.trust_level, value.verified_via);
   const received = (vouches.data ?? []).filter((entry) => entry.direction === 'received');
   const activeVouches = received.filter((entry) => entry.status === 'active').length;
+  const openVerifications = (verifications.data ?? []).filter(
+    (entry) => entry.type === 'id_document' || entry.type === 'liability_insurance'
+  );
   const roleLabel = isAdmin ? 'Administrator' : isHelper ? 'Helper:in' : 'Nutzer:in';
 
   return (
@@ -167,17 +267,29 @@ export function HelperStatusCard({ className = '' }: { className?: string }) {
         <div id="identitaet" className="mt-6 rounded-xl border border-outline-variant/40 p-4">
           <p className="text-sm font-bold text-on-surface">Identität prüfen lassen (optional)</p>
           <p className="mt-1 text-sm text-on-surface-variant">
-            Ausweis und Haftpflichtversicherung werden durch die Administration geprüft. Ergebnis
-            ist „Identität geprüft“. Eine Community-Bürgschaft zählt dafür bewusst nicht.
+            Lade Ausweis und Haftpflichtversicherung hoch (PDF, JPG oder PNG, bis 20 MB). Die
+            Administration prüft sie; Ergebnis ist „Identität geprüft“. Eine Community-Bürgschaft
+            zählt dafür bewusst nicht.
           </p>
-          <button
-            type="button"
-            className="btn-secondary mt-3"
-            disabled={requestVerification.isPending}
-            onClick={() => requestVerification.mutate()}
-          >
-            {requestVerification.isPending ? 'Wird angefragt …' : 'Identitätsprüfung anfragen'}
-          </button>
+          {openVerifications.length > 0 ? (
+            <ul className="mt-4 space-y-4">
+              {openVerifications.map((verification) => (
+                <VerificationUploader key={verification.id} verification={verification} />
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-on-surface-variant">Noch keine Prüfanfrage gestellt.</p>
+          )}
+          {openVerifications.length === 0 ? (
+            <button
+              type="button"
+              className="btn-secondary mt-3"
+              disabled={requestVerification.isPending}
+              onClick={() => requestVerification.mutate()}
+            >
+              {requestVerification.isPending ? 'Wird angefragt …' : 'Identitätsprüfung anfragen'}
+            </button>
+          ) : null}
           {requestVerification.isError ? (
             <p role="alert" className="mt-2 text-sm text-error">
               {requestVerification.error.message}

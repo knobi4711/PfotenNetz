@@ -1,12 +1,16 @@
+import * as DocumentPicker from 'expo-document-picker';
 import { StyleSheet, Text, View } from 'react-native';
 import {
   useDisableHelperMode,
   useEnableHelperMode,
   useMyVouches,
   useOwnVerifications,
+  useRemoveVerificationFile,
   useRequestHelperStatus,
+  useUploadVerificationFile,
   verifiedViaLabel,
   type Profile,
+  type Verification,
 } from '@pfotennetz/supabase';
 import {
   ActionButton,
@@ -34,6 +38,81 @@ const STATUS_LABELS: Record<string, string> = {
   expired: 'Abgelaufen',
 };
 
+/** Dateiname ohne Ordner, für die Anzeige in der Nachweisliste. */
+function fileName(path: string): string {
+  const parts = path.split('/');
+  return parts[parts.length - 1] ?? path;
+}
+
+function VerificationRow({ verification }: { verification: Verification }) {
+  const c = usePalette();
+  const upload = useUploadVerificationFile();
+  const remove = useRemoveVerificationFile();
+  const isPending = verification.status === 'pending';
+
+  const pick = async () => {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ['application/pdf', 'image/jpeg', 'image/png'],
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    if (result.canceled) return;
+    const asset = result.assets[0];
+    if (!asset) return;
+    const response = await fetch(asset.uri);
+    const buffer = await response.arrayBuffer();
+    upload.mutate({
+      verificationId: verification.id,
+      file: {
+        fileData: buffer,
+        contentType: asset.mimeType ?? 'application/pdf',
+        fileName: asset.name,
+      },
+    });
+  };
+
+  return (
+    <View style={styles.verification}>
+      <InfoRow
+        label={VERIFICATION_LABELS[verification.type] ?? verification.type}
+        value={STATUS_LABELS[verification.status] ?? verification.status}
+      />
+      {verification.storage_paths.map((path) => (
+        <View key={path} style={styles.fileRow}>
+          <Text style={[styles.fileName, { color: c.onSurface }]} numberOfLines={1}>
+            {fileName(path)}
+          </Text>
+          {isPending ? (
+            <ActionButton
+              title="Entfernen"
+              variant="secondary"
+              pending={remove.isPending}
+              onPress={() => remove.mutate({ verificationId: verification.id, path })}
+            />
+          ) : null}
+        </View>
+      ))}
+      {isPending ? (
+        <ActionButton
+          title={
+            verification.storage_paths.length > 0
+              ? 'Weiteres Dokument hochladen'
+              : 'Dokument hochladen'
+          }
+          pending={upload.isPending}
+          onPress={() => void pick()}
+        />
+      ) : null}
+      {upload.isError ? (
+        <ErrorBox message={`Upload fehlgeschlagen: ${upload.error.message}`} />
+      ) : null}
+      {remove.isError ? (
+        <ErrorBox message={`Datei konnte nicht entfernt werden: ${remove.error.message}`} />
+      ) : null}
+    </View>
+  );
+}
+
 export function HelperStatusCard({ profile }: { profile: Profile }) {
   const c = usePalette();
   const verificationsQuery = useOwnVerifications();
@@ -42,7 +121,6 @@ export function HelperStatusCard({ profile }: { profile: Profile }) {
   const enableHelper = useEnableHelperMode();
   const disableHelper = useDisableHelperMode();
 
-  // Helfen braucht keine Prüfung mehr: Rolle reicht. Vertrauen ist ein Zusatz.
   const canOfferHelp =
     (profile.role === 'helper' || profile.role === 'admin') && profile.trust_level === 'silver';
   const isHelper = profile.role === 'helper' || profile.role === 'admin';
@@ -57,19 +135,18 @@ export function HelperStatusCard({ profile }: { profile: Profile }) {
     : profile.role === 'helper'
       ? 'Helper'
       : 'Nutzer:in';
-  const verifications = verificationsQuery.data ?? [];
+  const verifications = (verificationsQuery.data ?? []).filter(
+    (v) => v.type === 'id_document' || v.type === 'liability_insurance'
+  );
+  const hasOpenRequest = verifications.some(
+    (v) => v.status === 'pending' || v.status === 'approved'
+  );
 
   return (
     <Card>
       <SectionTitle>Helper-Status</SectionTitle>
       <InfoRow label="Rolle" value={roleLabel} />
       <InfoRow label="Vertrauen" value={badge.longLabel} />
-      {!isHelper ? (
-        <Text style={[styles.hint, { color: c.onSurfaceVariant }]}>
-          Du kannst als Helper:in auftreten, ohne dich prüfen zu lassen. Dein Profil zeigt dann
-          ehrlich „Identität nicht geprüft“.
-        </Text>
-      ) : null}
       <InfoRow
         label="Standort"
         value={
@@ -78,6 +155,33 @@ export function HelperStatusCard({ profile }: { profile: Profile }) {
             : 'Noch nicht gespeichert'
         }
       />
+
+      {!isHelper ? (
+        <Text style={[styles.hint, { color: c.onSurfaceVariant }]}>
+          Du kannst als Helper:in auftreten, ohne dich prüfen zu lassen. Dein Profil zeigt dann
+          ehrlich „Identität nicht geprüft“.
+        </Text>
+      ) : null}
+      {!isHelper ? (
+        <ActionButton
+          title="Als Helper:in auftreten"
+          pending={enableHelper.isPending}
+          onPress={() => enableHelper.mutate()}
+        />
+      ) : null}
+      {enableHelper.isError ? (
+        <ErrorBox
+          message={`Helper-Modus konnte nicht aktiviert werden: ${enableHelper.error.message}`}
+        />
+      ) : null}
+      {profile.role === 'helper' ? (
+        <ActionButton
+          title="Nicht mehr als Helper:in auftreten"
+          variant="secondary"
+          pending={disableHelper.isPending}
+          onPress={() => disableHelper.mutate()}
+        />
+      ) : null}
 
       {vouchesQuery.isPending ? (
         <LoadingView label="Bürgschaften werden geladen …" />
@@ -108,53 +212,35 @@ export function HelperStatusCard({ profile }: { profile: Profile }) {
         </>
       )}
 
-      {!isHelper ? (
-        <ActionButton
-          title="Als Helper:in auftreten"
-          pending={enableHelper.isPending}
-          onPress={() => enableHelper.mutate()}
-        />
-      ) : null}
-      {enableHelper.isError ? (
-        <ErrorBox
-          message={`Helper-Modus konnte nicht aktiviert werden: ${enableHelper.error.message}`}
-        />
-      ) : null}
-      {profile.role === 'helper' ? (
-        <ActionButton
-          title="Nicht mehr als Helper:in auftreten"
-          variant="secondary"
-          pending={disableHelper.isPending}
-          onPress={() => disableHelper.mutate()}
-        />
-      ) : null}
-
       {profile.trust_level !== 'silver' ? (
         <>
           <Text style={[styles.hint, { color: c.onSurfaceVariant }]}>
-            Identitätsnachweis: Erstellt Prüfanfragen für Ausweis und Haftpflicht. Die Freigabe
-            vergibt „Identität geprüft“; die Community-Bürgschaft zählt nie als Identitätsprüfung.
+            Identitätsnachweis: Lade Ausweis und Haftpflichtversicherung hoch, damit die
+            Administration sie prüfen kann. PDF, JPG oder PNG, bis 20 MB.
           </Text>
-          {verifications.length === 0 ? (
+          {verificationsQuery.isPending ? (
+            <LoadingView label="Verifizierung wird geladen …" />
+          ) : verificationsQuery.isError ? (
+            <ErrorBox
+              message={`Verifizierung konnte nicht geladen werden: ${verificationsQuery.error.message}`}
+              onRetry={() => void verificationsQuery.refetch()}
+            />
+          ) : verifications.length === 0 ? (
             <EmptyText>Noch keine Identitätsprüfung angefragt.</EmptyText>
           ) : (
-            verifications.map((v) => (
-              <InfoRow
-                key={v.id}
-                label={VERIFICATION_LABELS[v.type] ?? v.type}
-                value={STATUS_LABELS[v.status] ?? v.status}
-              />
-            ))
+            verifications.map((v) => <VerificationRow key={v.id} verification={v} />)
           )}
           {requestVerification.isError ? (
             <ErrorBox message={`Anfrage fehlgeschlagen: ${requestVerification.error.message}`} />
           ) : null}
-          <ActionButton
-            title="Identitätsprüfung anfragen"
-            variant="secondary"
-            pending={requestVerification.isPending}
-            onPress={() => requestVerification.mutate()}
-          />
+          {!hasOpenRequest ? (
+            <ActionButton
+              title="Identitätsprüfung anfragen"
+              variant="secondary"
+              pending={requestVerification.isPending}
+              onPress={() => requestVerification.mutate()}
+            />
+          ) : null}
         </>
       ) : null}
 
@@ -173,4 +259,7 @@ const styles = StyleSheet.create({
   vouchRow: { marginTop: 8 },
   vouchName: { fontFamily: appFonts.semibold, fontSize: 13, lineHeight: 18 },
   vouchMeta: { fontFamily: appFonts.regular, fontSize: 11, lineHeight: 16 },
+  verification: { marginTop: 12, gap: 6 },
+  fileRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  fileName: { flex: 1, fontFamily: appFonts.regular, fontSize: 12 },
 });

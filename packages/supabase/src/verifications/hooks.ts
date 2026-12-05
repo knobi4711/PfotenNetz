@@ -3,12 +3,16 @@ import { getSupabaseClient } from '../client/createClient';
 import { verificationKeys } from './keys';
 import { statsKeys } from '../stats/keys';
 import {
+  createVerificationFileUrl,
   fetchOwnVerifications,
   fetchAdminHelperVerifications,
+  removeVerificationFile,
   requestHelperStatus,
   reviewHelperVerification,
   updateOwnLocation,
+  uploadVerificationFile,
   type Verification,
+  type VerificationFile,
 } from './queries';
 
 export function useOwnVerifications(): UseQueryResult<Verification[], Error> {
@@ -55,6 +59,40 @@ export function useRequestHelperStatus() {
       void queryClient.invalidateQueries({ queryKey: verificationKeys.own });
       void queryClient.invalidateQueries({ queryKey: ['profile'] });
     },
+  });
+}
+
+export function useUploadVerificationFile() {
+  const client = getSupabaseClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { verificationId: string; file: VerificationFile }) =>
+      uploadVerificationFile(client, input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: verificationKeys.own });
+      void queryClient.invalidateQueries({ queryKey: verificationKeys.admin });
+    },
+  });
+}
+
+export function useRemoveVerificationFile() {
+  const client = getSupabaseClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { verificationId: string; path: string }) =>
+      removeVerificationFile(client, input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: verificationKeys.own });
+      void queryClient.invalidateQueries({ queryKey: verificationKeys.admin });
+    },
+  });
+}
+
+/** Signierten Link zu einem eigenen/zu prüfenden Nachweis erzeugen. */
+export function useVerificationFileUrl() {
+  const client = getSupabaseClient();
+  return useMutation({
+    mutationFn: (path: string) => createVerificationFileUrl(client, path),
   });
 }
 
