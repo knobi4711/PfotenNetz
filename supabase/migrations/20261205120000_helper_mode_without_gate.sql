@@ -21,6 +21,11 @@
 -- ---------------------------------------------------------------------------
 -- 1. Herkunft der Verifizierung
 -- ---------------------------------------------------------------------------
+-- Aufräumreste aus der Entwicklungsdiagnose dieses Tages (nur vorhanden, wenn
+-- dort getestet wurde; die Anweisung ist hier idempotent).
+ALTER TABLE public.profiles
+  DROP CONSTRAINT IF EXISTS zz_probe5_chk;
+
 ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS verified_via TEXT;
 
@@ -40,8 +45,12 @@ ALTER TABLE public.profiles
 COMMENT ON COLUMN public.profiles.verified_via IS
   'Wie die Verifizierung entstand: identity = Ausweis/Haftpflicht durch Admins, community = Web-of-Trust. NULL = nicht verifiziert.';
 
--- Die konsistente Kombination wird auch bei späteren Updates erzwungen, damit
--- keine der drei Komponenten (trust_level, role, verified_via) ins Leere zeigt.
+-- Die konsistente Kombination wird auch bei späteren Updates erzwungen.
+-- Der Trigger feuert nur auf `trust_level`/`verified_via` und schreibt `role`
+-- nicht: Ein reines Rollen-Update (`enable_helper_mode`) läuft nicht durch ihn.
+-- Würde er `role` ableiten, sähe der zweite BEFORE-Trigger
+-- (`protect_profile_security_fields`) jedes Rollen-Update als
+-- Vertrauensänderung und blockierte es.
 CREATE OR REPLACE FUNCTION public.enforce_verification_consistency()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -61,12 +70,8 @@ BEGIN
 
   IF NEW.trust_level = 'silver' THEN
     NEW.verified_via := COALESCE(NEW.verified_via, 'identity');
-    -- Verifiziert und trotzdem Nutzer:in wäre eine Sackgasse im Profil.
-    NEW.role := 'helper';
   ELSE
     NEW.verified_via := NULL;
-    -- Ein früherer Helper verliert bei erloschener Verifizierung die Rolle
-    -- nicht: Helfen ist seit dieser Migration nicht an die Prüfung gebunden.
   END IF;
 
   RETURN NEW;
@@ -77,7 +82,7 @@ REVOKE ALL ON FUNCTION public.enforce_verification_consistency() FROM PUBLIC;
 
 DROP TRIGGER IF EXISTS enforce_verification_consistency_before_write ON public.profiles;
 CREATE TRIGGER enforce_verification_consistency_before_write
-  BEFORE INSERT OR UPDATE OF role, trust_level, verified_via ON public.profiles
+  BEFORE INSERT OR UPDATE OF trust_level, verified_via ON public.profiles
   FOR EACH ROW EXECUTE FUNCTION public.enforce_verification_consistency();
 
 -- ---------------------------------------------------------------------------
