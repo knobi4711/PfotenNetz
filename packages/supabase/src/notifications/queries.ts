@@ -79,7 +79,35 @@ export function notificationDeepLink(
   const values = data as Record<string, unknown>;
   const url =
     target === 'web' && typeof values['web_url'] === 'string' ? values['web_url'] : values['url'];
-  return typeof url === 'string' && url.startsWith('/') ? url : null;
+  if (typeof url !== 'string' || !url.startsWith('/')) return null;
+  return target === 'web' ? mobileRouteToWebPath(url) : url;
+}
+
+/**
+ * Die Datenbank schreibt Links in Mobil-Schreibweise (`/(tabs)/profile`), weil
+ * Push dem App-Router folgt. Im Browser führte das ins Leere (404). Diese
+ * Zuordnung übersetzt die bekannten Routen; unbekannte mobile Pfade werden
+ * nicht verlinkt, statt eine tote Seite anzubieten.
+ */
+const MOBILE_TO_WEB: Record<string, string> = {
+  '/(tabs)/home': '/',
+  '/(tabs)/index': '/',
+  '/index': '/',
+  '/(tabs)/profile': '/profile',
+  '/profile': '/profile',
+  '/(tabs)/explore': '/explore',
+  '/explore': '/explore',
+  '/(tabs)/pets': '/pets',
+  '/pets': '/pets',
+  '/(tabs)/calendar': '/calendar',
+  '/calendar': '/calendar',
+  '/(tabs)/tracking': '/notifications',
+  '/notifications': '/notifications',
+};
+
+function mobileRouteToWebPath(path: string): string | null {
+  const base = (path.split('?')[0] ?? path).replace(/\/+$/, '');
+  return MOBILE_TO_WEB[base] ?? (base === '' ? '/' : null);
 }
 
 /**

@@ -101,6 +101,17 @@ describe('notifications', () => {
     expect(notificationDeepLink({ data: [] })).toBeNull();
   });
 
+  it('maps mobile routes to web pages instead of a 404', () => {
+    expect(notificationDeepLink({ data: { url: '/(tabs)/profile' } }, 'web')).toBe('/profile');
+    expect(notificationDeepLink({ data: { url: '/(tabs)/home' } }, 'web')).toBe('/');
+    expect(notificationDeepLink({ data: { url: '/(tabs)/tracking' } }, 'web')).toBe(
+      '/notifications'
+    );
+    // Auf Mobil bleibt der native Pfad unangetastet.
+    expect(notificationDeepLink({ data: { url: '/(tabs)/profile' } })).toBe('/(tabs)/profile');
+    expect(notificationDeepLink({ data: { url: '/(tabs)/gibtsnicht' } }, 'web')).toBeNull();
+  });
+
   it('subscribes with user-scoped filter and unsubscribes', () => {
     const onCalls: unknown[] = [];
     const channels: { filter: unknown }[] = [];
