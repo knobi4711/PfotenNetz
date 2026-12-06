@@ -6,6 +6,7 @@ import {
   useOwnProfile,
   useReviewHelperVerification,
   useRevokeVouch,
+  useVerificationFileUrl,
 } from '@pfotennetz/supabase';
 import { useState } from 'react';
 import { WebHeader } from '../../../components/WebHeader';
@@ -21,6 +22,113 @@ function groupByUser<T extends { user_id: string }>(requests: T[]): T[][] {
     groups.set(request.user_id, [...(groups.get(request.user_id) ?? []), request]);
   }
   return [...groups.values()];
+}
+
+function fileName(path: string): string {
+  const parts = path.split('/');
+  return parts[parts.length - 1] ?? path;
+}
+
+/**
+ * Öffnet ein hochgeladenes Dokument über einen kurzlebigen signierten Link.
+ * Storage-RLS erlaubt Admins das Lesen; der Link selbst wird nie im HTML
+ * hinterlegt, sondern erst auf Klick erzeugt.
+ */
+function DocumentButton({ path }: { path: string }) {
+  const url = useVerificationFileUrl();
+  const [copiedPath, setCopiedPath] = useState<string | null>(null);
+
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        className="text-sm font-bold text-primary underline disabled:opacity-50"
+        disabled={url.isPending}
+        onClick={() =>
+          url.mutate(path, {
+            onSuccess: (signedUrl) => {
+              window.open(signedUrl, '_blank', 'noopener,noreferrer');
+            },
+          })
+        }
+      >
+        {url.isPending ? 'Wird geöffnet …' : `Ansehen: ${fileName(path)}`}
+      </button>
+      {url.isError ? (
+        <span role="alert" className="text-xs font-semibold text-error">
+          {url.error.message}
+        </span>
+      ) : null}
+      {copiedPath === path ? (
+        <span role="status" className="text-xs text-on-surface-variant">
+          Link kopiert
+        </span>
+      ) : null}
+      <button
+        type="button"
+        className="text-xs text-on-surface-variant underline"
+        onClick={() => {
+          void navigator.clipboard?.writeText(path).then(() => setCopiedPath(path));
+        }}
+      >
+        Pfad kopieren
+      </button>
+    </span>
+  );
+}
+
+/** Führt die Restprüfungen eines Antrags mit einer Entscheidung durch. */
+function RequestDecision({
+  requests,
+  reason,
+}: {
+  requests: { verification_id: string }[];
+  reason: string;
+}) {
+  const review = useReviewHelperVerification();
+  const [progress, setProgress] = useState<string | null>(null);
+
+  const run = async (status: 'approved' | 'rejected') => {
+    for (const request of requests) {
+      setProgress(`Prüfung ${status === 'approved' ? 'wird freigegeben' : 'wird abgelehnt'} …`);
+      await review.mutateAsync({
+        verificationId: request.verification_id,
+        status,
+        rejectionReason: status === 'rejected' ? reason || null : null,
+      });
+    }
+    setProgress(null);
+  };
+
+  return (
+    <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-outline-variant/40 pt-5">
+      <p className="w-full text-sm font-semibold text-on-surface">
+        Gesamtentscheidung für diesen Antrag
+      </p>
+      <button
+        type="button"
+        className="btn-primary"
+        disabled={review.isPending}
+        onClick={() => void run('approved')}
+      >
+        Antrag annehmen (Identität bestätigen)
+      </button>
+      <button
+        type="button"
+        className="btn-emergency"
+        disabled={review.isPending}
+        onClick={() => void run('rejected')}
+      >
+        Antrag komplett ablehnen
+      </button>
+      {progress ? <span className="text-sm text-on-surface-variant">{progress}</span> : null}
+      {review.isError ? (
+        <p role="alert" className="w-full text-sm font-semibold text-error">
+          Anfrage konnte nicht verarbeitet werden: {review.error.message}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 export default function HelperVerificationAdminPage() {
@@ -57,8 +165,8 @@ export default function HelperVerificationAdminPage() {
         <p className="text-sm font-bold uppercase tracking-[0.16em] text-primary">Administration</p>
         <h1 className="mt-2 text-4xl font-extrabold text-on-surface">Helper-Anfragen</h1>
         <p className="mt-3 text-on-surface-variant">
-          Ausweis und Haftpflichtversicherung prüfen. Nach beiden Freigaben wird der Account als
-          Helper aktiviert.
+          Ausweis und Haftpflichtversicherung prüfen. Nach beiden Freigaben erscheint das Profil als
+          „Identität geprüft“. Annehmen kann jede Prüfung einzeln oder der ganze Antrag auf einmal.
         </p>
         {query.isPending ? (
           <p className="py-12 text-center text-on-surface-variant">Anfragen werden geladen …</p>
@@ -80,6 +188,11 @@ export default function HelperVerificationAdminPage() {
           {requestGroups.map((requests) => {
             const request = requests[0];
             if (!request) return null;
+            const uploadedDocs = requests.reduce(
+              (sum, entry) => sum + entry.storage_paths.length,
+              0
+            );
+            const missing = requests.filter((entry) => entry.storage_paths.length === 0);
             return (
               <article key={request.user_id} className="card p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -94,8 +207,24 @@ export default function HelperVerificationAdminPage() {
                   </time>
                 </div>
                 <p className="mt-4 text-sm font-semibold text-on-surface-variant">
-                  {requests.length} Prüfungen in dieser Helper-Anfrage
+                  {requests.length} Prüfungen · {uploadedDocs} Dokument(e)
                 </p>
+                {missing.length > 0 ? (
+                  <p
+                    role="status"
+                    className="mt-2 rounded-lg bg-error-container/60 px-3 py-2 text-sm text-on-error-container"
+                  >
+                    Ohne Dokument:{' '}
+                    {missing
+                      .map(
+                        (entry) =>
+                          TYPE_LABELS[entry.verification_type as keyof typeof TYPE_LABELS] ??
+                          entry.verification_type
+                      )
+                      .join(', ')}
+                    . Ohne Nachweis lässt sich die Identität nicht prüfen.
+                  </p>
+                ) : null}
                 <label
                   className="mt-5 block text-sm font-bold"
                   htmlFor={`reason-${request.user_id}`}
@@ -119,15 +248,23 @@ export default function HelperVerificationAdminPage() {
                       key={verification.verification_id}
                       className="flex flex-wrap items-center justify-between gap-3 p-4"
                     >
-                      <div>
+                      <div className="min-w-0">
                         <p className="font-bold">
                           {TYPE_LABELS[
                             verification.verification_type as keyof typeof TYPE_LABELS
                           ] ?? verification.verification_type}
                         </p>
-                        <p className="text-sm text-on-surface-variant">
-                          {verification.storage_paths.length} Dokument(e) hochgeladen
-                        </p>
+                        {verification.storage_paths.length === 0 ? (
+                          <p className="text-sm text-error">Kein Dokument hochgeladen</p>
+                        ) : (
+                          <ul className="mt-1 space-y-1">
+                            {verification.storage_paths.map((path) => (
+                              <li key={path}>
+                                <DocumentButton path={path} />
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </div>
                       <div className="flex flex-wrap gap-3">
                         <button
@@ -161,11 +298,10 @@ export default function HelperVerificationAdminPage() {
                     </div>
                   ))}
                 </div>
-                {review.isError ? (
-                  <p role="alert" className="mt-4 text-sm font-semibold text-error">
-                    Anfrage konnte nicht verarbeitet werden: {review.error.message}
-                  </p>
-                ) : null}
+                <RequestDecision
+                  requests={requests}
+                  reason={reasons[request.user_id]?.trim() ?? ''}
+                />
               </article>
             );
           })}
@@ -200,8 +336,6 @@ function CommunitySection() {
   const query = useCommunityVerifications();
   const revoke = useRevokeVouch();
   const [reasonById, setReasonById] = useState<Record<string, string>>({});
-  // Bürgschaften werden auch im Profil dieses Bereichs zurückgenommen, damit
-  // die Stichprobe ohne Umwege bearbeitet werden kann.
   const [confirmId, setConfirmId] = useState<string | null>(null);
 
   if (query.isPending) {
