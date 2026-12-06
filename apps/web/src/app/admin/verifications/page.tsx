@@ -3,8 +3,8 @@
 import {
   useAdminHelperVerifications,
   useCommunityVerifications,
+  useDecideHelperApplication,
   useOwnProfile,
-  useReviewHelperVerification,
   useRevokeVouch,
   useVerificationFileUrl,
 } from '@pfotennetz/supabase';
@@ -77,54 +77,96 @@ function DocumentButton({ path }: { path: string }) {
   );
 }
 
-/** Führt die Restprüfungen eines Antrags mit einer Entscheidung durch. */
+/** Eine Entscheidung für den ganzen Antrag: alle Nachweise gemeinsam. */
 function RequestDecision({
+  userId,
   requests,
   reason,
 }: {
-  requests: { verification_id: string }[];
+  userId: string;
+  requests: { verification_id: string; verification_type: string }[];
   reason: string;
 }) {
-  const review = useReviewHelperVerification();
-  const [progress, setProgress] = useState<string | null>(null);
+  const decision = useDecideHelperApplication();
+  const [confirming, setConfirming] = useState<'approved' | 'rejected' | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const run = async (status: 'approved' | 'rejected') => {
-    for (const request of requests) {
-      setProgress(`Prüfung ${status === 'approved' ? 'wird freigegeben' : 'wird abgelehnt'} …`);
-      await review.mutateAsync({
-        verificationId: request.verification_id,
+  const run = (status: 'approved' | 'rejected') => {
+    setError(null);
+    decision.mutate(
+      {
+        userId,
         status,
         rejectionReason: status === 'rejected' ? reason || null : null,
-      });
-    }
-    setProgress(null);
+      },
+      {
+        onSuccess: () => setConfirming(null),
+        onError: (caught) => {
+          setError(caught instanceof Error ? caught.message : String(caught));
+          setConfirming(null);
+        },
+      }
+    );
   };
 
+  if (confirming !== null) {
+    return (
+      <div className="mt-5 rounded-xl border border-outline-variant/60 bg-surface-container-low p-4">
+        <p className="text-sm font-semibold text-on-surface">
+          {confirming === 'approved'
+            ? `Antrag annehmen? Alle ${requests.length} Nachweise werden freigegeben und das Profil erscheint als „Identität geprüft“.`
+            : `Antrag ablehnen? Alle ${requests.length} Nachweise werden mit dem eingetragenen Grund abgelehnt.`}
+        </p>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <button
+            type="button"
+            className={confirming === 'approved' ? 'btn-primary' : 'btn-emergency'}
+            disabled={decision.isPending}
+            onClick={() => run(confirming)}
+          >
+            {decision.isPending
+              ? 'Wird gespeichert …'
+              : confirming === 'approved'
+                ? 'Ja, annehmen'
+                : 'Ja, ablehnen'}
+          </button>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={decision.isPending}
+            onClick={() => setConfirming(null)}
+          >
+            Abbrechen
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-outline-variant/40 pt-5">
-      <p className="w-full text-sm font-semibold text-on-surface">
-        Gesamtentscheidung für diesen Antrag
-      </p>
-      <button
-        type="button"
-        className="btn-primary"
-        disabled={review.isPending}
-        onClick={() => void run('approved')}
-      >
-        Antrag annehmen (Identität bestätigen)
-      </button>
-      <button
-        type="button"
-        className="btn-emergency"
-        disabled={review.isPending}
-        onClick={() => void run('rejected')}
-      >
-        Antrag komplett ablehnen
-      </button>
-      {progress ? <span className="text-sm text-on-surface-variant">{progress}</span> : null}
-      {review.isError ? (
-        <p role="alert" className="w-full text-sm font-semibold text-error">
-          Anfrage konnte nicht verarbeitet werden: {review.error.message}
+    <div className="mt-5 border-t border-outline-variant/40 pt-5">
+      <p className="text-sm font-semibold text-on-surface">Entscheidung für diesen Antrag</p>
+      <div className="mt-3 flex flex-wrap gap-3">
+        <button
+          type="button"
+          className="btn-primary"
+          disabled={decision.isPending}
+          onClick={() => setConfirming('approved')}
+        >
+          Antrag annehmen
+        </button>
+        <button
+          type="button"
+          className="btn-emergency"
+          disabled={decision.isPending}
+          onClick={() => setConfirming('rejected')}
+        >
+          Antrag ablehnen
+        </button>
+      </div>
+      {error ? (
+        <p role="alert" className="mt-3 text-sm font-semibold text-error">
+          Anfrage konnte nicht verarbeitet werden: {error}
         </p>
       ) : null}
     </div>
@@ -134,7 +176,6 @@ function RequestDecision({
 export default function HelperVerificationAdminPage() {
   const profile = useOwnProfile();
   const query = useAdminHelperVerifications();
-  const review = useReviewHelperVerification();
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const requestGroups = groupByUser(query.data ?? []);
 
@@ -244,61 +285,27 @@ export default function HelperVerificationAdminPage() {
                 />
                 <div className="mt-5 divide-y divide-outline-variant/40 rounded-xl border border-outline-variant/50">
                   {requests.map((verification) => (
-                    <div
-                      key={verification.verification_id}
-                      className="flex flex-wrap items-center justify-between gap-3 p-4"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-bold">
-                          {TYPE_LABELS[
-                            verification.verification_type as keyof typeof TYPE_LABELS
-                          ] ?? verification.verification_type}
-                        </p>
-                        {verification.storage_paths.length === 0 ? (
-                          <p className="text-sm text-error">Kein Dokument hochgeladen</p>
-                        ) : (
-                          <ul className="mt-1 space-y-1">
-                            {verification.storage_paths.map((path) => (
-                              <li key={path}>
-                                <DocumentButton path={path} />
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap gap-3">
-                        <button
-                          type="button"
-                          className="btn-primary"
-                          disabled={review.isPending}
-                          onClick={() =>
-                            review.mutate({
-                              verificationId: verification.verification_id,
-                              status: 'approved',
-                            })
-                          }
-                        >
-                          Freigeben
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-emergency"
-                          disabled={review.isPending}
-                          onClick={() =>
-                            review.mutate({
-                              verificationId: verification.verification_id,
-                              status: 'rejected',
-                              rejectionReason: reasons[request.user_id]?.trim() || null,
-                            })
-                          }
-                        >
-                          Ablehnen
-                        </button>
-                      </div>
+                    <div key={verification.verification_id} className="p-4">
+                      <p className="font-bold">
+                        {TYPE_LABELS[verification.verification_type as keyof typeof TYPE_LABELS] ??
+                          verification.verification_type}
+                      </p>
+                      {verification.storage_paths.length === 0 ? (
+                        <p className="text-sm text-error">Kein Dokument hochgeladen</p>
+                      ) : (
+                        <ul className="mt-1 space-y-1">
+                          {verification.storage_paths.map((path) => (
+                            <li key={path}>
+                              <DocumentButton path={path} />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                   ))}
                 </div>
                 <RequestDecision
+                  userId={request.user_id}
                   requests={requests}
                   reason={reasons[request.user_id]?.trim() ?? ''}
                 />

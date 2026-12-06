@@ -4,6 +4,7 @@ import { verificationKeys } from './keys';
 import { statsKeys } from '../stats/keys';
 import {
   createVerificationFileUrl,
+  decideHelperApplication,
   fetchOwnVerifications,
   fetchAdminHelperVerifications,
   removeVerificationFile,
@@ -31,8 +32,27 @@ export function useAdminHelperVerifications() {
   });
 }
 
-export function useReviewHelperVerification() {
+/** Entscheidet den ganzen Antrag (alle offenen Nachweise) in einem Schritt. */
+export function useDecideHelperApplication() {
   const client = getSupabaseClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      userId: string;
+      status: 'approved' | 'rejected';
+      rejectionReason?: string | null;
+    }) => decideHelperApplication(client, input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: verificationKeys.admin });
+      void queryClient.invalidateQueries({ queryKey: verificationKeys.own });
+      void queryClient.invalidateQueries({ queryKey: ['profile'] });
+      void queryClient.invalidateQueries({ queryKey: ['helpers'] });
+      void queryClient.invalidateQueries({ queryKey: statsKeys.nearbyHelpers });
+    },
+  });
+}
+
+export function useReviewHelperVerification() {  const client = getSupabaseClient();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: {

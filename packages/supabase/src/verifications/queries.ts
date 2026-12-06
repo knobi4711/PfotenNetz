@@ -187,8 +187,26 @@ export async function createVerificationFileUrl(
   return data.signedUrl;
 }
 
-/** Pending helper verification requests; the database function enforces admin access. */
-export async function fetchAdminHelperVerifications(
+/**
+ * Eine Entscheidung für den ganzen Antrag. Serverseitig atomar: entweder alle
+ * offenen Nachweise werden entschieden oder keiner. Nach zwei Freigaben setzt
+ * die Funktion Rolle und Vertrauensstufe („Identität geprüft“).
+ */
+export async function decideHelperApplication(
+  client: SupabaseClient<Database>,
+  input: { userId: string; status: 'approved' | 'rejected'; rejectionReason?: string | null }
+): Promise<void> {
+  const { error } = await client.rpc('admin_decide_helper_application', {
+    p_user_id: input.userId,
+    p_status: input.status,
+    ...(input.rejectionReason === undefined || input.rejectionReason === null
+      ? {}
+      : { p_rejection_reason: input.rejectionReason }),
+  });
+  if (error) throw error;
+}
+
+/** Pending helper verification requests; the database function enforces admin access. */export async function fetchAdminHelperVerifications(
   client: SupabaseClient<Database>
 ): Promise<AdminHelperVerification[]> {
   const { data, error } = await client.rpc('admin_list_helper_verifications');
