@@ -264,6 +264,7 @@ function HelperCard({
   favoritePending,
   onToggleFavorite,
   onSelect,
+  onOpenProfile,
 }: {
   helper: NearbyHelper;
   selected: boolean;
@@ -271,6 +272,7 @@ function HelperCard({
   favoritePending: boolean;
   onToggleFavorite: () => void;
   onSelect: () => void;
+  onOpenProfile: () => void;
 }) {
   return (
     <div
@@ -315,6 +317,13 @@ function HelperCard({
             ✓ Ausgewählt
           </span>
         ) : null}
+      </button>
+      <button
+        type="button"
+        onClick={onOpenProfile}
+        className="mt-3 w-full rounded-xl border border-outline-variant/50 py-2 text-sm font-bold text-primary transition hover:bg-primary-fixed/30"
+      >
+        Ganzes Profil ansehen
       </button>
       <div className="absolute right-4 top-4">
         <FavoriteStarButton
@@ -601,6 +610,7 @@ export default function ExplorePage() {
                           setReportOpen(false);
                           createReport.reset();
                         }}
+                        onOpenProfile={() => router.push(`/helper/${helper.helper_id}`)}
                       />
                     ))
                   )}
@@ -612,7 +622,13 @@ export default function ExplorePage() {
                     Ausgewählt
                   </p>
                   <div className="mt-1 flex items-start justify-between gap-3">
-                    <h3 className="text-xl font-extrabold">{selected.display_name}</h3>
+                    <button
+                      type="button"
+                      className="text-left text-xl font-extrabold text-on-surface underline decoration-transparent underline-offset-4 transition hover:decoration-primary"
+                      onClick={() => router.push(`/helper/${selected.helper_id}`)}
+                    >
+                      {selected.display_name} → ganzes Profil
+                    </button>
                     <FavoriteStarButton
                       helperName={selected.display_name}
                       favorite={favoriteIds.has(selected.helper_id)}
