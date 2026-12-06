@@ -55,7 +55,9 @@ führt keine Zahlungen aus.
   Bucket `verification-docs` geladen (PDF/JPG/PNG, 20 MB) und an die Prüfanfrage geknüpft.
   Admin sieht sie über kurzlebige signierte Links und entscheidet den **ganzen Antrag** in einem
   Schritt (`admin_decide_helper_application`, atomar); zwei Freigaben setzen `helper` +
-  `silver` + `identity`.
+  `silver` + `identity`. Neue Anfragen erzeugen eine In-App-Benachrichtigung für alle
+  Administrator:innen (`notify_admin_new_verification_request`) mit Sprung auf
+  `/admin/verifications`.
 - **Schutz der Serverfelder:** `role`, `trust_level` und `verified_via` sind nur über
   SECURITY-DEFINER-Funktionen setzbar. Direkte `PATCH`-Versuche antworten mit Fehler
   (`403`/`400`), nicht mit stillem Ignorieren. Der eigene Rollenwechsel `user ↔ helper` läuft

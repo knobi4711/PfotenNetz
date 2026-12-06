@@ -38,6 +38,10 @@ export async function fetchOwnVerifications(
  * Legt die Prüfanfragen für Ausweis und Haftpflicht an und liefert ALLE eigenen
  * Zeilen zurück. Bereits vorhandene `pending`- oder `approved`-Einträge werden
  * nicht dupliziert, damit ein zweiter Aufruf nichts kaputt macht.
+ *
+ * Beim Einfügen benachrichtigt der Server alle Administrator:innen
+ * (`notify_admin_new_verification_request`), damit neue Anträge nicht
+ * unbemerkt liegen bleiben.
  */
 export async function requestHelperStatus(
   client: SupabaseClient<Database>
