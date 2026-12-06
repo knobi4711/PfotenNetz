@@ -1,6 +1,6 @@
 # PfotenNetz — Produkt, Entscheidungen, offene Punkte
 
-**Stand:** 30.11.2026
+**Stand:** 06.12.2026
 **Gültig:** diese Datei
 **Historie:** `docs/archive/plattform-spec-v4.3.1.md` (Zielbild-Entwurf, nicht mehr bindend)
 
@@ -51,6 +51,15 @@ führt keine Zahlungen aus.
   RLS auf allen nutzerbezogenen Tabellen.
 - **Helfersuche:** zeigt alle Helfenden (`role IN ('helper','admin')`), verifizierte zuerst.
   Verifikation per `verified_via` (`identity` oder `community`) ist ein Badge, kein Tor.
+- **Verifizierungsnachweise:** Ausweis und Haftpflicht werden in App und Web in den privaten
+  Bucket `verification-docs` geladen (PDF/JPG/PNG, 20 MB) und an die Prüfanfrage geknüpft.
+  Admin sieht sie über kurzlebige signierte Links und entscheidet den **ganzen Antrag** in einem
+  Schritt (`admin_decide_helper_application`, atomar); zwei Freigaben setzen `helper` +
+  `silver` + `identity`.
+- **Schutz der Serverfelder:** `role`, `trust_level` und `verified_via` sind nur über
+  SECURITY-DEFINER-Funktionen setzbar. Direkte `PATCH`-Versuche antworten mit Fehler
+  (`403`/`400`), nicht mit stillem Ignorieren. Der eigene Rollenwechsel `user ↔ helper` läuft
+  ausschließlich über `enable_helper_mode` / `disable_helper_mode`.
 - **Mobile:** Expo, Android. Authentifizierung inkl. Fingerabdruck, Push über Expo Push API,
   Hintergrundstandort mit Sicherheitszone, QR-Scanner für geteilte Notfallkarten-Links.
 - **Web:** Next.js Standalone-Container auf dem NAS (`192.168.188.42`) hinter Caddy unter
@@ -94,6 +103,10 @@ führt keine Zahlungen aus.
 | D22 | Eine Bürgschaft ist nie „Identität geprüft“; exakte Adresse und Namen bleiben der ID-Prüfung vorbehalten                                            | Wer nur durch Freunde bestätigt ist, soll nicht in dieselbe Schublade fallen                                                |
 | D23 | Anzeigename ist serverseitig gebunden: max. 2 Änderungen pro Jahr, keine im ersten Monat                                                            | Wer ungeprüft erscheint, darf sich nicht als beliebige Person ausgeben                                                      |
 | D24 | `verifications`-RLS erlaubt kein Selbst-Freigeben mehr; Status und Prüferdaten sind server-managed                                                  | Der Admin-Flow zählte `approved`-Zeilen, nicht wer sie gesetzt hat                                                          |
+| D25 | Ein Antrag = eine Entscheidung: Admin sieht alle Nachweise und nimmt den **ganzen** Antrag an oder ab (`admin_decide_helper_application`, atomar)   | Einzelklicks je Dokument widersprechen dem echten Prüfablauf und erzeugen halb entschiedene Anträge                         |
+| D26 | Verifizierungsnachweise werden in App und Web hochgeladen; Admin öffnet sie über kurzlebige signierte Links                                         | Ohne Upload war eine Prüfung unmöglich; ein Download-Link im HTML würde fremden Zugriff erlauben                            |
+| D27 | Direkte Schreibversuche auf `role`, `trust_level`, `verified_via` antworten mit Fehler, nicht mit stillem Nullen                                    | Ein `200 OK`, das nichts tut, verdeckt Fehler und täuscht Entwickler und Angreifer im selben Maß                            |
+| D28 | Sicherheitsaussagen werden über echte REST-Aufrufe mit Nutzer-Token geprüft, nie über SQL-Rollen-Simulation                                         | `set_config`-Claims sind transaktionslokal; Simulation ergab falsche „durchgegangen"-Befunde                                |
 
 ---
 
@@ -110,8 +123,8 @@ Reihenfolge war bindend — Recht zuerst, weil es am längsten blockiert. Stand 
 4. ✅ **Store** — Data-Safety-Vorlage aus derselben Inventur, Testkonto-Checkliste, Store-Texte.
 5. ✅ **Lücken** — Marktplatz-Posteingang mit Antworten, Blockieren im Web, Trust-Stufen auf
    `basic|silver` reduziert, „Abrechnung" → „Vergütung".
-6. ⏳ **Freigabe** — Web ist mit Version 0.6.0 deployt, das Produktions-AAB wird aus diesem Stand
-   gebaut. **Offen:** Nachweis, dass Push auf einem echten Gerät ankommt.
+6. ⏳ **Freigabe** — Web ist deployt, App 0.7.2 im Produktionstrack. **Offen:** Nachweis, dass
+   Push auf einem echten Gerät ankommt; Play-Einreichung zur Prüfung bestätigen.
 
 **Fertig** heißt: alle sechs Punkte erledigt, keine Ausnahme, kein „kommt später".
 
@@ -122,6 +135,14 @@ Reihenfolge war bindend — Recht zuerst, weil es am längsten blockiert. Stand 
 - Play Console: Data-Safety-Formular, Store-Eintrag, Prüfer-Zugangsdaten, Screenshots.
 - Push auf einem echten Android-Gerät nachweisen (Tracking starten, App schließen, Warnung
   empfangen).
+- **Bekannte offene Baustellen aus dem Vertrauens-Umbau (06.12.2026):**
+  - Verwaiste Dateien im Bucket `verification-docs`: `uploadVerificationFile` lädt zuerst und
+    verknüpft danach. Fällt die Prüfzeile zwischen diesen Schritten weg, bleibt die Datei ohne
+    Bezug liegen. `retention` räumt nur über `storage_paths` auf und findet sie nicht. Ein
+    Aufräumjob für unreferenzierte Objekte fehlt.
+  - Web-Deploy und Storage-Ort sind getrennt; die Admin-Vorschau signiert Links im Browser.
+    Bei abgelaufenem Storage-Token wirkt sie wie ein Fehler. Kein Sicherheitsproblem, aber ein
+    Stolperstein.
 
 ---
 
