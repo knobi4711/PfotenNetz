@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import {
   useAdminHelperVerifications,
+  useDecideHelperApplication,
   useOwnProfile,
-  useReviewHelperVerification,
+  useVerificationFileUrl,
+  type AdminHelperVerification,
 } from '@pfotennetz/supabase';
 import {
   ActionButton,
@@ -19,24 +21,135 @@ import {
   usePalette,
 } from '../../components/ui';
 
-const TYPE_LABELS = {
+const TYPE_LABELS: Record<string, string> = {
   id_document: 'Ausweis',
   liability_insurance: 'Haftpflichtversicherung',
-} as const;
+};
 
-function groupByUser<T extends { user_id: string }>(requests: T[]): T[][] {
-  const groups = new Map<string, T[]>();
+function groupByUser(requests: AdminHelperVerification[]): AdminHelperVerification[][] {
+  const groups = new Map<string, AdminHelperVerification[]>();
   for (const request of requests) {
     groups.set(request.user_id, [...(groups.get(request.user_id) ?? []), request]);
   }
   return [...groups.values()];
 }
 
+function fileName(path: string): string {
+  const parts = path.split('/');
+  return parts[parts.length - 1] ?? path;
+}
+
+/**
+ * Ein Dokument öffnen: Der Server stellt einen kurzlebigen signierten Link aus,
+ * den der System-Browser oder PDF-Viewer öffnet. Die Storage-RLS prüft dabei,
+ * dass nur der Besitzer oder ein Admin lesen darf.
+ */
+function DocumentLink({ path }: { path: string }) {
+  const c = usePalette();
+  const url = useVerificationFileUrl();
+
+  return (
+    <View style={styles.docRow}>
+      <ActionButton
+        title={url.isPending ? 'Wird geöffnet …' : `Ansehen: ${fileName(path)}`}
+        variant="secondary"
+        pending={url.isPending}
+        onPress={() =>
+          url.mutate(path, {
+            onSuccess: (signedUrl) => {
+              void Linking.openURL(signedUrl).catch(() => undefined);
+            },
+          })
+        }
+      />
+      {url.isError ? (
+        <Text style={[styles.meta, { color: c.error }]}>{url.error.message}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+function RequestDecision({
+  userId,
+  requests,
+  reason,
+}: {
+  userId: string;
+  requests: AdminHelperVerification[];
+  reason: string;
+}) {
+  const c = usePalette();
+  const decide = useDecideHelperApplication();
+  const [confirming, setConfirming] = useState<'approved' | 'rejected' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const run = (status: 'approved' | 'rejected') => {
+    setError(null);
+    decide.mutate(
+      { userId, status, rejectionReason: status === 'rejected' ? reason || null : null },
+      {
+        onSuccess: () => setConfirming(null),
+        onError: (caught) => {
+          setError(caught instanceof Error ? caught.message : String(caught));
+          setConfirming(null);
+        },
+      }
+    );
+  };
+
+  if (confirming !== null) {
+    return (
+      <View style={[styles.confirm, { backgroundColor: c.surfaceContainerLow }]}>
+        <Text style={[styles.body, { color: c.onSurface }]}>
+          {confirming === 'approved'
+            ? `Antrag annehmen? Alle ${requests.length} Nachweise werden freigegeben und das Profil erscheint als „Identität geprüft“.`
+            : `Antrag ablehnen? Alle ${requests.length} Nachweise werden mit dem Grund abgelehnt.`}
+        </Text>
+        <ActionButton
+          title={
+            decide.isPending
+              ? 'Wird gespeichert …'
+              : confirming === 'approved'
+                ? 'Ja, annehmen'
+                : 'Ja, ablehnen'
+          }
+          variant={confirming === 'approved' ? 'primary' : 'danger'}
+          pending={decide.isPending}
+          onPress={() => run(confirming)}
+        />
+        <ActionButton
+          title="Abbrechen"
+          variant="secondary"
+          pending={decide.isPending}
+          onPress={() => setConfirming(null)}
+        />
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.decision}>
+      <SectionTitle>Entscheidung für diesen Antrag</SectionTitle>
+      <ActionButton
+        title="Antrag annehmen"
+        pending={decide.isPending}
+        onPress={() => setConfirming('approved')}
+      />
+      <ActionButton
+        title="Antrag ablehnen"
+        variant="danger"
+        pending={decide.isPending}
+        onPress={() => setConfirming('rejected')}
+      />
+      {error ? <Text style={[styles.meta, { color: c.error }]}>{error}</Text> : null}
+    </View>
+  );
+}
+
 export default function HelperVerificationAdminScreen() {
   const c = usePalette();
   const profile = useOwnProfile();
   const query = useAdminHelperVerifications();
-  const review = useReviewHelperVerification();
   const [reasons, setReasons] = useState<Record<string, string>>({});
 
   if (profile.isPending) return <LoadingView label="Berechtigung wird geprüft …" />;
@@ -53,14 +166,16 @@ export default function HelperVerificationAdminScreen() {
     );
   }
 
-  const requests = query.data ?? [];
-  const requestGroups = groupByUser(requests);
+  const requestGroups = groupByUser(query.data ?? []);
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: c.surface }]}
       contentContainerStyle={styles.content}
     >
-      <AppHeader title="Helper-Anfragen" subtitle="Verifizierungen prüfen und freigeben." />
+      <AppHeader
+        title="Helper-Anfragen"
+        subtitle="Nachweise ansehen, dann den ganzen Antrag entscheiden."
+      />
       <BackButton onPress={() => router.back()} />
       {query.isPending ? <LoadingView label="Anfragen werden geladen …" /> : null}
       {query.isError ? (
@@ -77,14 +192,27 @@ export default function HelperVerificationAdminScreen() {
       {requestGroups.map((requestsForUser) => {
         const request = requestsForUser[0];
         if (!request) return null;
+        const uploadedDocs = requestsForUser.reduce(
+          (sum, entry) => sum + entry.storage_paths.length,
+          0
+        );
+        const missing = requestsForUser
+          .filter((entry) => entry.storage_paths.length === 0)
+          .map((entry) => TYPE_LABELS[entry.verification_type] ?? entry.verification_type);
         return (
           <Card key={request.user_id}>
             <SectionTitle>{request.display_name}</SectionTitle>
             <Text style={[styles.meta, { color: c.onSurfaceVariant }]}>{request.email}</Text>
             <Text style={[styles.body, { color: c.onSurface }]}>
-              {requestsForUser.length} Prüfungen in dieser Helper-Anfrage · Antrag vom{' '}
+              {requestsForUser.length} Prüfungen · {uploadedDocs} Dokument(e) · Antrag vom{' '}
               {new Date(request.created_at).toLocaleDateString('de-DE')}
             </Text>
+            {missing.length > 0 ? (
+              <Text style={[styles.meta, { color: c.error }]}>
+                Ohne Dokument: {missing.join(', ')}. Ohne Nachweis lässt sich die Identität nicht
+                prüfen.
+              </Text>
+            ) : null}
             <TextInput
               accessibilityLabel="Ablehnungsgrund, optional"
               value={reasons[request.user_id] ?? ''}
@@ -102,46 +230,23 @@ export default function HelperVerificationAdminScreen() {
                 },
               ]}
             />
-            {review.isError ? (
-              <ErrorBox
-                message={`Anfrage konnte nicht verarbeitet werden: ${review.error.message}`}
-              />
-            ) : null}
             {requestsForUser.map((verification) => (
               <View key={verification.verification_id} style={styles.verification}>
                 <Text style={[styles.verificationTitle, { color: c.onSurface }]}>
-                  {TYPE_LABELS[verification.verification_type as keyof typeof TYPE_LABELS] ??
-                    verification.verification_type}
+                  {TYPE_LABELS[verification.verification_type] ?? verification.verification_type}
                 </Text>
-                <Text style={[styles.meta, { color: c.onSurfaceVariant }]}>
-                  {verification.storage_paths.length} Dokument(e) hochgeladen
-                </Text>
-                <View style={styles.actions}>
-                  <ActionButton
-                    title="Freigeben"
-                    pending={review.isPending}
-                    onPress={() =>
-                      review.mutate({
-                        verificationId: verification.verification_id,
-                        status: 'approved',
-                      })
-                    }
-                  />
-                  <ActionButton
-                    title="Ablehnen"
-                    variant="danger"
-                    pending={review.isPending}
-                    onPress={() =>
-                      review.mutate({
-                        verificationId: verification.verification_id,
-                        status: 'rejected',
-                        rejectionReason: reasons[request.user_id]?.trim() || null,
-                      })
-                    }
-                  />
-                </View>
+                {verification.storage_paths.length === 0 ? (
+                  <Text style={[styles.meta, { color: c.error }]}>Kein Dokument hochgeladen</Text>
+                ) : (
+                  verification.storage_paths.map((path) => <DocumentLink key={path} path={path} />)
+                )}
               </View>
             ))}
+            <RequestDecision
+              userId={request.user_id}
+              requests={requestsForUser}
+              reason={reasons[request.user_id]?.trim() ?? ''}
+            />
           </Card>
         );
       })}
@@ -152,7 +257,7 @@ export default function HelperVerificationAdminScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: 16, paddingBottom: 40, gap: 12 },
-  meta: { fontFamily: appFonts.regular, fontSize: 13 },
+  meta: { fontFamily: appFonts.regular, fontSize: 13, marginTop: 2 },
   body: { fontFamily: appFonts.regular, fontSize: 14, lineHeight: 20, marginTop: 10 },
   input: {
     borderWidth: 1,
@@ -162,7 +267,15 @@ const styles = StyleSheet.create({
     marginTop: 14,
     fontFamily: appFonts.regular,
   },
-  actions: { gap: 8, marginTop: 14 },
-  verification: { borderTopWidth: 1, borderTopColor: '#eadbd5', paddingTop: 14, marginTop: 14 },
+  verification: {
+    borderTopWidth: 1,
+    borderTopColor: '#eadbd5',
+    paddingTop: 14,
+    marginTop: 14,
+    gap: 8,
+  },
   verificationTitle: { fontFamily: appFonts.semibold, fontSize: 15 },
+  docRow: { gap: 4 },
+  decision: { borderTopWidth: 1, borderTopColor: '#eadbd5', paddingTop: 14, marginTop: 14, gap: 8 },
+  confirm: { borderRadius: 14, padding: 14, marginTop: 14, gap: 8 },
 });

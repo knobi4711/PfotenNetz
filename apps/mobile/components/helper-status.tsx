@@ -1,5 +1,6 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import {
   useDisableHelperMode,
   useEnableHelperMode,
@@ -7,10 +8,12 @@ import {
   useOwnVerifications,
   useRemoveVerificationFile,
   useRequestHelperStatus,
+  useRevokeVouch,
   useUploadVerificationFile,
   verifiedViaLabel,
   type Profile,
   type Verification,
+  type Vouch,
 } from '@pfotennetz/supabase';
 import {
   ActionButton,
@@ -113,6 +116,77 @@ function VerificationRow({ verification }: { verification: Verification }) {
   );
 }
 
+function VouchEntry({ vouch }: { vouch: Vouch }) {
+  const c = usePalette();
+  const revoke = useRevokeVouch();
+  const [confirming, setConfirming] = useState(false);
+  const [reason, setReason] = useState('');
+  const isActive = vouch.status === 'active';
+  const canRevoke = isActive && vouch.direction === 'given';
+
+  return (
+    <View style={styles.vouchRow}>
+      <Text style={[styles.vouchName, { color: c.onSurface }]}>
+        {vouch.direction === 'given' ? 'Du bürgst für ' : 'Bürgt für dich: '}
+        {vouch.counterpart_name}
+      </Text>
+      <Text style={[styles.vouchMeta, { color: c.onSurfaceVariant }]}>
+        {isActive ? 'aktiv' : 'erlöschen'}
+        {vouch.note ? ` · „${vouch.note}“` : ''}
+      </Text>
+      {canRevoke ? (
+        confirming ? (
+          <>
+            <TextInput
+              accessibilityLabel="Grund der Rücknahme, optional"
+              placeholder="Grund (optional)"
+              placeholderTextColor={c.placeholder}
+              value={reason}
+              onChangeText={setReason}
+              style={[
+                styles.reasonInput,
+                {
+                  color: c.onSurface,
+                  borderColor: c.outlineVariant,
+                  backgroundColor: c.surfaceContainerLow,
+                },
+              ]}
+            />
+            <ActionButton
+              title="Bürgschaft zurücknehmen"
+              variant="danger"
+              pending={revoke.isPending}
+              onPress={() =>
+                revoke.mutate(
+                  { vouchId: vouch.vouch_id, reason: reason.trim() || null },
+                  { onSuccess: () => setConfirming(false) }
+                )
+              }
+            />
+            <ActionButton
+              title="Abbrechen"
+              variant="secondary"
+              onPress={() => setConfirming(false)}
+            />
+          </>
+        ) : (
+          <ActionButton
+            title="Bürgschaft zurücknehmen"
+            variant="secondary"
+            pending={revoke.isPending}
+            onPress={() => setConfirming(true)}
+          />
+        )
+      ) : null}
+      {revoke.isError ? (
+        <ErrorBox
+          message={`Bürgschaft konnte nicht zurückgenommen werden: ${revoke.error.message}`}
+        />
+      ) : null}
+    </View>
+  );
+}
+
 export function HelperStatusCard({ profile }: { profile: Profile }) {
   const c = usePalette();
   const verificationsQuery = useOwnVerifications();
@@ -126,6 +200,7 @@ export function HelperStatusCard({ profile }: { profile: Profile }) {
   const isHelper = profile.role === 'helper' || profile.role === 'admin';
   const badge = verifiedViaLabel(profile.trust_level, profile.verified_via);
   const received = (vouchesQuery.data ?? []).filter((v) => v.direction === 'received');
+  const given = (vouchesQuery.data ?? []).filter((v) => v.direction === 'given');
   const activeVouches = received.filter((v) => v.status === 'active').length;
   const isAdmin = profile.role === 'admin';
   const roleLabel = isAdmin
@@ -213,6 +288,18 @@ export function HelperStatusCard({ profile }: { profile: Profile }) {
         </>
       )}
 
+      {given.length > 0 ? (
+        <>
+          <InfoRow
+            label="Selbst vergeben"
+            value={`${given.filter((v) => v.status === 'active').length} aktiv`}
+          />
+          {given.map((v) => (
+            <VouchEntry key={v.vouch_id} vouch={v} />
+          ))}
+        </>
+      ) : null}
+
       {profile.trust_level !== 'silver' ? (
         <>
           <Text style={[styles.hint, { color: c.onSurfaceVariant }]}>
@@ -267,4 +354,13 @@ const styles = StyleSheet.create({
   verification: { marginTop: 12, gap: 6 },
   fileRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   fileName: { flex: 1, fontFamily: appFonts.regular, fontSize: 12 },
+  reasonInput: {
+    borderWidth: 1,
+    borderRadius: 12,
+    minHeight: 42,
+    paddingHorizontal: 12,
+    marginTop: 6,
+    fontFamily: appFonts.regular,
+    fontSize: 13,
+  },
 });

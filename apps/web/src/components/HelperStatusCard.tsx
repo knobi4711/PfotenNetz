@@ -8,9 +8,11 @@ import {
   useOwnVerifications,
   useRemoveVerificationFile,
   useRequestHelperStatus,
+  useRevokeVouch,
   useUploadVerificationFile,
   verifiedViaLabel,
   type Verification,
+  type Vouch,
 } from '@pfotennetz/supabase';
 import { useState } from 'react';
 
@@ -111,6 +113,76 @@ function VerificationUploader({ verification }: { verification: Verification }) 
  * Die Rolle reicht, das Badge (verified_via) sagt ehrlich, wie viel geprüft
  * wurde. Rollen- und Vertrauensfelder setzt ausschließlich der Server.
  */
+/** Eigene vergebene Bürgschaft mit Widerruf (gleiche Regeln wie in der App). */
+function VouchEntry({ vouch }: { vouch: Vouch }) {
+  const revoke = useRevokeVouch();
+  const [confirming, setConfirming] = useState(false);
+  const [reason, setReason] = useState('');
+  const isActive = vouch.status === 'active';
+
+  return (
+    <li className="rounded-xl border border-outline-variant/40 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-semibold text-on-surface">{vouch.counterpart_name}</span>
+        <span className="text-xs font-bold text-on-surface-variant">
+          {isActive ? 'aktiv' : 'erlöschen'}
+        </span>
+      </div>
+      {vouch.note ? <p className="mt-1 text-sm text-on-surface-variant">„{vouch.note}“</p> : null}
+      {isActive ? (
+        confirming ? (
+          <div className="mt-2">
+            <label
+              className="text-xs font-bold text-on-surface"
+              htmlFor={`revoke-own-${vouch.vouch_id}`}
+            >
+              Grund der Rücknahme (optional)
+            </label>
+            <textarea
+              id={`revoke-own-${vouch.vouch_id}`}
+              className="input mt-1 min-h-16 py-2 text-sm"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              disabled={revoke.isPending}
+            />
+            <div className="mt-2 flex flex-wrap gap-3">
+              <button
+                type="button"
+                className="btn-emergency"
+                disabled={revoke.isPending}
+                onClick={() =>
+                  revoke.mutate(
+                    { vouchId: vouch.vouch_id, reason: reason.trim() || null },
+                    { onSettled: () => setConfirming(false) }
+                  )
+                }
+              >
+                Bürgschaft zurücknehmen
+              </button>
+              <button type="button" className="btn-secondary" onClick={() => setConfirming(false)}>
+                Abbrechen
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="mt-2 text-xs font-bold text-error underline"
+            onClick={() => setConfirming(true)}
+          >
+            Bürgschaft zurücknehmen
+          </button>
+        )
+      ) : null}
+      {revoke.isError ? (
+        <p role="alert" className="mt-2 text-xs font-semibold text-error">
+          {revoke.error.message}
+        </p>
+      ) : null}
+    </li>
+  );
+}
+
 export function HelperStatusCard({ className = '' }: { className?: string }) {
   const profile = useOwnProfile();
   const vouches = useMyVouches();
@@ -144,6 +216,7 @@ export function HelperStatusCard({ className = '' }: { className?: string }) {
   const isHelper = value.role === 'helper' || isAdmin;
   const badge = verifiedViaLabel(value.trust_level, value.verified_via);
   const received = (vouches.data ?? []).filter((entry) => entry.direction === 'received');
+  const given = (vouches.data ?? []).filter((entry) => entry.direction === 'given');
   const activeVouches = received.filter((entry) => entry.status === 'active').length;
   const myVerifications = (verifications.data ?? []).filter(
     (entry) => entry.type === 'id_document' || entry.type === 'liability_insurance'
@@ -201,6 +274,17 @@ export function HelperStatusCard({ className = '' }: { className?: string }) {
           „Von der Community bestätigt“.
         </p>
       )}
+
+      {given.length > 0 ? (
+        <div className="mt-5">
+          <p className="font-bold text-on-surface-variant">Selbst vergeben</p>
+          <ul className="mt-2 space-y-3 text-sm">
+            {given.map((entry) => (
+              <VouchEntry key={entry.vouch_id} vouch={entry} />
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {!isHelper ? (
         <div className="mt-6">
