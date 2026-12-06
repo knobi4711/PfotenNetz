@@ -138,9 +138,10 @@ export function HelperStatusCard({ profile }: { profile: Profile }) {
   const verifications = (verificationsQuery.data ?? []).filter(
     (v) => v.type === 'id_document' || v.type === 'liability_insurance'
   );
-  const hasOpenRequest = verifications.some(
-    (v) => v.status === 'pending' || v.status === 'approved'
-  );
+  // Nur offene Anfragen sind bearbeitbar; abgelaufene/abgelehnte Zeilen sind
+  // Historie und dürfen die neue Anfrage nicht verdecken.
+  const openVerifications = verifications.filter((v) => v.status === 'pending');
+  const hasOpenRequest = openVerifications.length > 0;
 
   return (
     <Card>
@@ -225,10 +226,14 @@ export function HelperStatusCard({ profile }: { profile: Profile }) {
               message={`Verifizierung konnte nicht geladen werden: ${verificationsQuery.error.message}`}
               onRetry={() => void verificationsQuery.refetch()}
             />
-          ) : verifications.length === 0 ? (
-            <EmptyText>Noch keine Identitätsprüfung angefragt.</EmptyText>
+          ) : openVerifications.length === 0 ? (
+            <EmptyText>
+              {verifications.length > 0
+                ? 'Deine letzte Prüfanfrage ist abgelaufen. Stelle eine neue an, um Ausweis und Haftpflicht hochzuladen.'
+                : 'Noch keine Identitätsprüfung angefragt.'}
+            </EmptyText>
           ) : (
-            verifications.map((v) => <VerificationRow key={v.id} verification={v} />)
+            openVerifications.map((v) => <VerificationRow key={v.id} verification={v} />)
           )}
           {requestVerification.isError ? (
             <ErrorBox message={`Anfrage fehlgeschlagen: ${requestVerification.error.message}`} />

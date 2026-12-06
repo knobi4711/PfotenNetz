@@ -145,9 +145,13 @@ export function HelperStatusCard({ className = '' }: { className?: string }) {
   const badge = verifiedViaLabel(value.trust_level, value.verified_via);
   const received = (vouches.data ?? []).filter((entry) => entry.direction === 'received');
   const activeVouches = received.filter((entry) => entry.status === 'active').length;
-  const openVerifications = (verifications.data ?? []).filter(
+  const myVerifications = (verifications.data ?? []).filter(
     (entry) => entry.type === 'id_document' || entry.type === 'liability_insurance'
   );
+  // Nur offene Anfragen bekommen den Upload. Abgelaufene/abgelehnte Zeilen sind
+  // Historie und dürfen den (neuen) Antrag nicht verstellen.
+  const openVerifications = myVerifications.filter((entry) => entry.status === 'pending');
+  const historyVerifications = myVerifications.filter((entry) => entry.status !== 'pending');
   const roleLabel = isAdmin ? 'Administrator' : isHelper ? 'Helper:in' : 'Nutzer:in';
 
   return (
@@ -278,18 +282,22 @@ export function HelperStatusCard({ className = '' }: { className?: string }) {
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-sm text-on-surface-variant">Noch keine Prüfanfrage gestellt.</p>
+            <>
+              <p className="mt-3 text-sm text-on-surface-variant">
+                {historyVerifications.length > 0
+                  ? 'Deine letzte Prüfanfrage ist abgelaufen. Stelle eine neue an, um Ausweis und Haftpflicht hochzuladen.'
+                  : 'Noch keine Prüfanfrage gestellt. Stelle eine an, um Ausweis und Haftpflicht hochzuladen.'}
+              </p>
+              <button
+                type="button"
+                className="btn-secondary mt-3"
+                disabled={requestVerification.isPending}
+                onClick={() => requestVerification.mutate()}
+              >
+                {requestVerification.isPending ? 'Wird angefragt …' : 'Identitätsprüfung anfragen'}
+              </button>
+            </>
           )}
-          {openVerifications.length === 0 ? (
-            <button
-              type="button"
-              className="btn-secondary mt-3"
-              disabled={requestVerification.isPending}
-              onClick={() => requestVerification.mutate()}
-            >
-              {requestVerification.isPending ? 'Wird angefragt …' : 'Identitätsprüfung anfragen'}
-            </button>
-          ) : null}
           {requestVerification.isError ? (
             <p role="alert" className="mt-2 text-sm text-error">
               {requestVerification.error.message}
