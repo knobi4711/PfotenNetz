@@ -84,30 +84,73 @@ export function notificationDeepLink(
 }
 
 /**
- * Die Datenbank schreibt Links in Mobil-Schreibweise (`/(tabs)/profile`), weil
- * Push dem App-Router folgt. Im Browser führte das ins Leere (404). Diese
- * Zuordnung übersetzt die bekannten Routen; unbekannte mobile Pfade werden
- * nicht verlinkt, statt eine tote Seite anzubieten.
+ * Erlaubte Web-Seiten. Die Datenbank schreibt Links in Mobil-Schreibweise
+ * (`/(tabs)/profile`) oder als neutrale Detailpfade (`/booking/<id>`), weil Push
+ * dem App-Router folgt. Im Browser führte das ins Leere (404) — deshalb diese
+ * Übersetzung.
+ *
+ * Regeln (bewusst großzügig, damit neue Benachrichtigungstypen nicht wieder
+ * stillschweigend unklickbar werden):
+ *   * `/(tabs)/<name>` wird zu `/<name>` bzw. `/` für home/index.
+ *   * Pfade mit Detail-ID, deren erste Stufe eine bekannte Web-Seite ist
+ *     (`/booking/<id>`, `/helper/<id>`, `/chat/<id>`, …), bleiben erhalten.
+ *   * Alles, was keine echte Web-Seite ist, wird nicht verlinkt.
  */
-const MOBILE_TO_WEB: Record<string, string> = {
-  '/(tabs)/home': '/',
-  '/(tabs)/index': '/',
-  '/index': '/',
-  '/(tabs)/profile': '/profile',
-  '/profile': '/profile',
-  '/(tabs)/explore': '/explore',
-  '/explore': '/explore',
-  '/(tabs)/pets': '/pets',
-  '/pets': '/pets',
-  '/(tabs)/calendar': '/calendar',
-  '/calendar': '/calendar',
-  '/(tabs)/tracking': '/notifications',
-  '/notifications': '/notifications',
+const WEB_ROOT_PATHS = new Set([
+  '/',
+  '/home',
+  '/profile',
+  '/explore',
+  '/pets',
+  '/calendar',
+  '/notifications',
+  '/booking',
+  '/bookings',
+  '/chat',
+  '/emergency',
+  '/community',
+  '/marketplace',
+  '/missing',
+  '/hazard',
+  '/tracking',
+  '/helper',
+  '/admin/reports',
+  '/admin/verifications',
+  '/account/delete',
+  '/impressum',
+  '/kinderschutz',
+  '/legal/terms',
+  '/legal/privacy',
+]);
+
+const MOBILE_TAB_ALIASES: Record<string, string> = {
+  home: '/',
+  index: '/',
+  profile: '/profile',
+  explore: '/explore',
+  pets: '/pets',
+  calendar: '/calendar',
+  tracking: '/notifications',
 };
 
 function mobileRouteToWebPath(path: string): string | null {
   const base = (path.split('?')[0] ?? path).replace(/\/+$/, '');
-  return MOBILE_TO_WEB[base] ?? (base === '' ? '/' : null);
+  if (base === '') return '/';
+
+  // Mobil-Schreibweise `/(tabs)/x`
+  const tabMatch = /^\/\(tabs\)\/([a-z0-9_-]+)$/i.exec(base);
+  if (tabMatch) {
+    return MOBILE_TAB_ALIASES[(tabMatch[1] ?? '').toLowerCase()] ?? null;
+  }
+
+  if (WEB_ROOT_PATHS.has(base)) return base;
+
+  // Detailseiten: /booking/<id>, /helper/<id>, /chat/<id>, /pets/<id>/emergency …
+  const segments = base.split('/').filter(Boolean);
+  const root = segments.length > 0 ? `/${segments[0]}` : '/';
+  if (WEB_ROOT_PATHS.has(root) && segments.length >= 2) return base;
+
+  return null;
 }
 
 /**

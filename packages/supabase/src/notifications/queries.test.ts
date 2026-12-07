@@ -112,6 +112,18 @@ describe('notifications', () => {
     expect(notificationDeepLink({ data: { url: '/(tabs)/gibtsnicht' } }, 'web')).toBeNull();
   });
 
+  it('keeps detail links such as a booking page', () => {
+    const booking = '/booking/83e658e6-1f2e-4ded-bb7a-cbf44542b8df';
+    expect(notificationDeepLink({ data: { url: booking } }, 'web')).toBe(booking);
+    expect(notificationDeepLink({ data: { url: '/helper/abc' } }, 'web')).toBe('/helper/abc');
+    expect(notificationDeepLink({ data: { url: '/chat/abc' } }, 'web')).toBe('/chat/abc');
+    expect(notificationDeepLink({ data: { url: '/pets/p1/emergency' } }, 'web')).toBe(
+      '/pets/p1/emergency'
+    );
+    expect(notificationDeepLink({ data: { url: '/unbekannt/x' } }, 'web')).toBeNull();
+    expect(notificationDeepLink({ data: { url: '/booking/abc?x=1' } }, 'web')).toBe('/booking/abc');
+  });
+
   it('subscribes with user-scoped filter and unsubscribes', () => {
     const onCalls: unknown[] = [];
     const channels: { filter: unknown }[] = [];
