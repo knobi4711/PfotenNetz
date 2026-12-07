@@ -6,7 +6,7 @@ export type CommunityVerification =
   Database['public']['Functions']['admin_list_community_verifications']['Returns'][number];
 
 /** Wie eine Verifizierung entstanden ist. */
-export type VerifiedVia = 'identity' | 'community';
+export type VerifiedVia = 'identity' | 'community' | 'identity_selfie' | 'identity_live';
 
 async function requireUserId(client: SupabaseClient<Database>): Promise<string> {
   const {
@@ -85,9 +85,11 @@ export function vouchErrorMessage(error: unknown): string {
 export const VERIFIED_VIA_LABELS: Record<VerifiedVia, string> = {
   identity: 'Identität geprüft',
   community: 'Von der Community bestätigt',
+  identity_selfie: 'Identität vorab geprüft',
+  identity_live: 'Identität bestätigt',
 };
 
-/** Label für das Badge; unterscheidet bewusst Identität und Community. */
+/** Label für das Badge; unterscheidet Vorprüfung, Live-Check und Community. */
 export function verifiedViaLabel(
   trustLevel: string | null,
   verifiedVia: string | null
@@ -99,8 +101,19 @@ export function verifiedViaLabel(
       verified: false,
     };
   }
-  if (verifiedVia === 'identity') {
-    return { label: 'Verifiziert', longLabel: 'Identität geprüft', verified: true };
+  if (verifiedVia === 'identity_live') {
+    return {
+      label: 'Identität bestätigt',
+      longLabel: 'Identität beim Treffen bestätigt',
+      verified: true,
+    };
+  }
+  if (verifiedVia === 'identity_selfie' || verifiedVia === 'identity') {
+    return {
+      label: 'Vorab geprüft',
+      longLabel: 'Identität vorab geprüft (Selfie mit Ausweis)',
+      verified: true,
+    };
   }
   return {
     label: 'Community-bestätigt',

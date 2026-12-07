@@ -31,6 +31,7 @@ import {
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { WebHeader } from '../../../components/WebHeader';
+import { IdentityCheckCard } from '../../../components/IdentityCheckCard';
 import { WebTrackingRecorder } from '../../../components/WebTrackingRecorder';
 import { formatEmergencyList } from '../../../lib/pet-emergency';
 
@@ -259,6 +260,11 @@ export default function BookingDetailPage() {
               </span>
             </div>
             <div className="mt-8 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+              {isSeeker && value.helper_id && value.status === 'confirmed' ? (
+                <div className="lg:col-span-2">
+                  <IdentityCheckCard bookingId={value.id} />
+                </div>
+              ) : null}
               <section className="card p-7">
                 <h2 className="text-xl font-extrabold">Details</h2>
                 {groupedPets.length > 0 ? (

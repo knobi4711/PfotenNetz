@@ -58,6 +58,7 @@ import {
   statusColor,
   usePalette,
 } from '../../components/ui';
+import { IdentityCheckCard } from '../../components/identity-check-card';
 import {
   bookingTypeLabels,
   bookingWorkflowStepLabels,
@@ -448,6 +449,10 @@ export default function BookingDetailScreen() {
                 </EmptyText>
               ) : null}
             </Card>
+
+            {isSeeker && booking.helper_id !== null && booking.status === 'confirmed' ? (
+              <IdentityCheckCard bookingId={booking.id} />
+            ) : null}
 
             {showEmergencyCards ? (
               <Card accentColor={c.error}>

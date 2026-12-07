@@ -6,7 +6,49 @@ export type VerificationType = Database['public']['Enums']['verification_type'];
 export type AdminHelperVerification =
   Database['public']['Functions']['admin_list_helper_verifications']['Returns'][number];
 
-export const HELPER_VERIFICATION_TYPES: VerificationType[] = ['id_document', 'liability_insurance'];
+export const HELPER_VERIFICATION_TYPES: VerificationType[] = ['selfie_id'];
+
+export interface IdentityCheckStatus {
+  helper_id: string | null;
+  helper_name: string | null;
+  helper_verified_via: string | null;
+  helper_precheck_expires_at: string | null;
+  check_outcome: 'confirmed' | 'failed' | null;
+  check_by_name: string | null;
+  checked_at: string | null;
+}
+
+/** Prüfstand der Identität für eine Betreuung (nur Beteiligte und Admins). */
+export async function fetchBookingIdentityStatus(
+  client: SupabaseClient<Database>,
+  bookingId: string
+): Promise<IdentityCheckStatus | null> {
+  const { data, error } = await client.rpc('booking_identity_status', {
+    p_booking_id: bookingId,
+  });
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
+  return (row ?? null) as IdentityCheckStatus | null;
+}
+
+/**
+ * Live-Check: der Tierhalter (oder ein Admin bzw. die Helferin selbst) bestätigt
+ * die Identität. Bei Bestätigung gilt die Helferin dauerhaft als authentifiziert,
+ * bei Ablehnung wird die Betreuung abgebrochen und der Fall an die Admins
+ * gemeldet.
+ */
+export async function recordBookingIdentityCheck(
+  client: SupabaseClient<Database>,
+  input: { bookingId: string; confirmed: boolean; note?: string | null }
+): Promise<void> {
+  const note = input.note?.trim() ?? '';
+  const { error } = await client.rpc('record_booking_identity_check', {
+    p_booking_id: input.bookingId,
+    p_confirmed: input.confirmed,
+    ...(note.length > 0 ? { p_note: note } : {}),
+  });
+  if (error) throw error;
+}
 
 const VERIFICATION_BUCKET = 'verification-docs';
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -210,7 +252,7 @@ export async function decideHelperApplication(
   if (error) throw error;
 }
 
-/** Pending helper verification requests; the database function enforces admin access. */export async function fetchAdminHelperVerifications(
+/** Pending helper verification requests; the database function enforces admin access. */ export async function fetchAdminHelperVerifications(
   client: SupabaseClient<Database>
 ): Promise<AdminHelperVerification[]> {
   const { data, error } = await client.rpc('admin_list_helper_verifications');

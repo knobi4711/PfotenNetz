@@ -14,12 +14,14 @@ describe('verifiedViaLabel', () => {
     expect(verifiedViaLabel('basic', 'community').verified).toBe(false);
   });
 
-  it('distinguishes identity from community verification', () => {
-    expect(verifiedViaLabel('silver', 'identity')).toEqual({
-      label: 'Verifiziert',
-      longLabel: 'Identität geprüft',
+  it('distinguishes precheck, live check and community', () => {
+    expect(verifiedViaLabel('silver', 'identity_live')).toEqual({
+      label: 'Identität bestätigt',
+      longLabel: 'Identität beim Treffen bestätigt',
       verified: true,
     });
+    expect(verifiedViaLabel('silver', 'identity_selfie').label).toBe('Vorab geprüft');
+    expect(verifiedViaLabel('silver', 'identity').label).toBe('Vorab geprüft');
     expect(verifiedViaLabel('silver', 'community')).toEqual({
       label: 'Community-bestätigt',
       longLabel: 'Von der Community bestätigt',
@@ -29,8 +31,13 @@ describe('verifiedViaLabel', () => {
 });
 
 describe('VERIFIED_VIA_LABELS', () => {
-  it('covers both verification sources', () => {
-    expect(Object.keys(VERIFIED_VIA_LABELS).sort()).toEqual(['community', 'identity']);
+  it('covers every verification source', () => {
+    expect(Object.keys(VERIFIED_VIA_LABELS).sort()).toEqual([
+      'community',
+      'identity',
+      'identity_live',
+      'identity_selfie',
+    ]);
   });
 });
 

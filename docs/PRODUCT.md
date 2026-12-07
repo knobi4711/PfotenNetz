@@ -51,13 +51,15 @@ führt keine Zahlungen aus.
   RLS auf allen nutzerbezogenen Tabellen.
 - **Helfersuche:** zeigt alle Helfenden (`role IN ('helper','admin')`), verifizierte zuerst.
   Verifikation per `verified_via` (`identity` oder `community`) ist ein Badge, kein Tor.
-- **Verifizierungsnachweise:** Ausweis und Haftpflicht werden in App und Web in den privaten
-  Bucket `verification-docs` geladen (PDF/JPG/PNG, 20 MB) und an die Prüfanfrage geknüpft.
-  Admin sieht sie über kurzlebige signierte Links und entscheidet den **ganzen Antrag** in einem
-  Schritt (`admin_decide_helper_application`, atomar); zwei Freigaben setzen `helper` +
-  `silver` + `identity`. Neue Anfragen erzeugen eine In-App-Benachrichtigung für alle
-  Administrator:innen (`notify_admin_new_verification_request`) mit Sprung auf
-  `/admin/verifications`.
+- **Verifizierungsnachweise:** Neue Helfer:innen laden ein **Selfie mit sichtbarem Lichtbild auf
+  dem Ausweis** (Ausweisnummer und Anschrift abgedeckt) in den privaten Bucket
+  `verification-docs`. Ein Administrator prüft das Bild; danach gilt die Person 90 Tage als
+  `identity_selfie` („Identität vorab geprüft"). Den Abschluss bildet der **Live-Check bei der
+  ersten Betreuung**: Der Tierhalter gleicht Ausweis und Gesicht persönlich ab
+  (`record_booking_identity_check`), erst dann ist die Person dauerhaft `identity_live`
+  („Identität beim Treffen bestätigt"). Wird der Check verweigert, bricht die Betreuung ab und der
+  Fall geht an die Administration. Der tägliche Job `expire-identity-prechecks` lässt die
+  Vorprüfung nach 90 Tagen ehrlich verfallen.
 - **Schutz der Serverfelder:** `role`, `trust_level` und `verified_via` sind nur über
   SECURITY-DEFINER-Funktionen setzbar. Direkte `PATCH`-Versuche antworten mit Fehler
   (`403`/`400`), nicht mit stillem Ignorieren. Der eigene Rollenwechsel `user ↔ helper` läuft
@@ -109,6 +111,9 @@ führt keine Zahlungen aus.
 | D26 | Verifizierungsnachweise werden in App und Web hochgeladen; Admin öffnet sie über kurzlebige signierte Links                                         | Ohne Upload war eine Prüfung unmöglich; ein Download-Link im HTML würde fremden Zugriff erlauben                            |
 | D27 | Direkte Schreibversuche auf `role`, `trust_level`, `verified_via` antworten mit Fehler, nicht mit stillem Nullen                                    | Ein `200 OK`, das nichts tut, verdeckt Fehler und täuscht Entwickler und Angreifer im selben Maß                            |
 | D28 | Sicherheitsaussagen werden über echte REST-Aufrufe mit Nutzer-Token geprüft, nie über SQL-Rollen-Simulation                                         | `set_config`-Claims sind transaktionslokal; Simulation ergab falsche „durchgegangen"-Befunde                                |
+| D29 | Identität läuft zweistufig: Selfie mit Ausweis → Admin-Vorprüfung (90 Tage) → Live-Check beim ersten Treffen durch den Tierhalter (dauerhaft)       | Ein Selfie beweist keine Anwesenheit; nur ein Mensch vor Ort kann Ausweis und Gesicht abgleichen                            |
+| D30 | Ohne bestätigten Live-Check keine dauerhafte Verifizierung; Verweigerung bricht die Betreuung ab und meldet an die Admins                           | Ein Ersatzweg über das schwächere Selfie würde genau von denen gewählt, die etwas zu verbergen haben                        |
+| D31 | Ausweisnummer und Anschrift werden beim Selfie abgedeckt; das Bild verfällt nach 90 Tagen                                                           | § 20 PAuswG verbietet Ausweiskopien; minimale Datenhaltung und Ablauf sind ehrlicher als „geprüft für immer"                |
 
 ---
 

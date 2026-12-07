@@ -100,6 +100,22 @@ export default function PrivacyPage() {
               </tr>
               <tr>
                 <td className="border-b border-outline-variant/20 py-2 pr-4">
+                  Identitätsprüfung von Helfer:innen (Selfie mit Ausweis)
+                </td>
+                <td className="border-b border-outline-variant/20 py-2">
+                  Art. 6 Abs. 1 lit. a DSGVO (ausdrückliche Einwilligung)
+                </td>
+              </tr>
+              <tr>
+                <td className="border-b border-outline-variant/20 py-2 pr-4">
+                  Live-Prüfung des Ausweises beim ersten Treffen (Tierhalter:in)
+                </td>
+                <td className="border-b border-outline-variant/20 py-2">
+                  Art. 6 Abs. 1 lit. b DSGVO und lit. f (Sicherheit der Vermittlung)
+                </td>
+              </tr>
+              <tr>
+                <td className="border-b border-outline-variant/20 py-2 pr-4">
                   Verifizierung von Helfer:innen
                 </td>
                 <td className="border-b border-outline-variant/20 py-2">
@@ -177,12 +193,13 @@ export default function PrivacyPage() {
         <h2 className="text-2xl font-extrabold">Speicherdauer</h2>
         <p>
           Standortpunkte einer Betreuung werden nach 30 Tagen gelöscht, Tracking-Sitzungen nach 12
-          Monaten, Vermisstmeldungen nach 12 Monaten, hochgeladene Verifizierungsdokumente nach
-          Abschluss der Prüfung nach 90 Tagen und Geräte-Tokens nach 180 Tagen ohne Aktivität.
-          Notfallkarten-Links verfallen nach 30 Tagen. Community-Bürgschaften bestehen, bis sie
-          widerrufen werden oder das Konto gelöscht ist; widerrufene Bürgschaften bleiben zum Schutz
-          vor erneutem Missbrauch dokumentiert. Fotos und Profilinhalte bestehen bis zur Löschung
-          des Kontos oder bis sie selbst entfernt werden.
+          Monaten, Vermisstmeldungen nach 12 Monaten, hochgeladene Verifizierungsdokumente
+          (einschließlich des Selfies mit sichtbarem Ausweis) nach Abschluss der Prüfung nach 90
+          Tagen und Geräte-Tokens nach 180 Tagen ohne Aktivität. Notfallkarten-Links verfallen nach
+          30 Tagen. Community-Bürgschaften bestehen, bis sie widerrufen werden oder das Konto
+          gelöscht ist; widerrufene Bürgschaften bleiben zum Schutz vor erneutem Missbrauch
+          dokumentiert. Fotos und Profilinhalte bestehen bis zur Löschung des Kontos oder bis sie
+          selbst entfernt werden.
         </p>
 
         <h2 className="text-2xl font-extrabold">Deine Rechte</h2>

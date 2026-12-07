@@ -17,6 +17,7 @@ import {
 import { useState } from 'react';
 
 const VERIFICATION_LABELS: Record<string, string> = {
+  selfie_id: 'Selfie mit Ausweis',
   id_document: 'Ausweisdokument',
   liability_insurance: 'Haftpflichtversicherung',
 };
@@ -84,7 +85,7 @@ function VerificationUploader({ verification }: { verification: Verification }) 
           {upload.isPending ? 'Wird hochgeladen …' : 'Dokument auswählen'}
           <input
             type="file"
-            accept="application/pdf,image/jpeg,image/png"
+            accept="image/jpeg,image/png"
             className="sr-only"
             disabled={upload.isPending}
             onChange={(event) => {
@@ -219,7 +220,10 @@ export function HelperStatusCard({ className = '' }: { className?: string }) {
   const given = (vouches.data ?? []).filter((entry) => entry.direction === 'given');
   const activeVouches = received.filter((entry) => entry.status === 'active').length;
   const myVerifications = (verifications.data ?? []).filter(
-    (entry) => entry.type === 'id_document' || entry.type === 'liability_insurance'
+    (entry) =>
+      entry.type === 'selfie_id' ||
+      entry.type === 'id_document' ||
+      entry.type === 'liability_insurance'
   );
   // Nur offene Anfragen bekommen den Upload. Abgelaufene/abgelehnte Zeilen sind
   // Historie und dürfen den (neuen) Antrag nicht verstellen.
@@ -355,9 +359,10 @@ export function HelperStatusCard({ className = '' }: { className?: string }) {
         <div id="identitaet" className="mt-6 rounded-xl border border-outline-variant/40 p-4">
           <p className="text-sm font-bold text-on-surface">Identität prüfen lassen (optional)</p>
           <p className="mt-1 text-sm text-on-surface-variant">
-            Lade Ausweis und Haftpflichtversicherung hoch (PDF, JPG oder PNG, bis 20 MB). Die
-            Administration prüft sie; Ergebnis ist „Identität geprüft“. Eine Community-Bürgschaft
-            zählt dafür bewusst nicht.
+            Lade ein Selfie hoch, auf dem dein Gesicht und das Lichtbild deines Ausweises sichtbar
+            sind (JPG oder PNG, bis 20 MB). Bitte Ausweisnummer und Anschrift abdecken. Die
+            Administration prüft das Bild; danach giltst du 90 Tage als „Identität vorab geprüft“.
+            Dauerhaft bestätigt wird die Identität beim ersten Treffen durch den Tierhalter.
           </p>
           {openVerifications.length > 0 ? (
             <ul className="mt-4 space-y-4">
@@ -369,8 +374,8 @@ export function HelperStatusCard({ className = '' }: { className?: string }) {
             <>
               <p className="mt-3 text-sm text-on-surface-variant">
                 {historyVerifications.length > 0
-                  ? 'Deine letzte Prüfanfrage ist abgelaufen. Stelle eine neue an, um Ausweis und Haftpflicht hochzuladen.'
-                  : 'Noch keine Prüfanfrage gestellt. Stelle eine an, um Ausweis und Haftpflicht hochzuladen.'}
+                  ? 'Deine letzte Prüfanfrage ist abgelaufen. Stelle eine neue an, um ein Selfie mit Ausweis hochzuladen.'
+                  : 'Noch keine Prüfanfrage gestellt. Stelle eine an, um ein Selfie mit Ausweis hochzuladen.'}
               </p>
               <button
                 type="button"

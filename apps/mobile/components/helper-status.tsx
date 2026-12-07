@@ -28,6 +28,7 @@ import {
 } from './ui';
 
 const VERIFICATION_LABELS: Record<string, string> = {
+  selfie_id: 'Selfie mit Ausweis',
   id_document: 'Ausweisdokument',
   liability_insurance: 'Haftpflichtversicherung',
   guarantor: 'Bürgschaft',
@@ -55,7 +56,7 @@ function VerificationRow({ verification }: { verification: Verification }) {
 
   const pick = async () => {
     const result = await DocumentPicker.getDocumentAsync({
-      type: ['application/pdf', 'image/jpeg', 'image/png'],
+      type: ['image/jpeg', 'image/png'],
       copyToCacheDirectory: true,
       multiple: false,
     });
@@ -211,7 +212,7 @@ export function HelperStatusCard({ profile }: { profile: Profile }) {
       ? 'Helper'
       : 'Nutzer:in';
   const verifications = (verificationsQuery.data ?? []).filter(
-    (v) => v.type === 'id_document' || v.type === 'liability_insurance'
+    (v) => v.type === 'selfie_id' || v.type === 'id_document' || v.type === 'liability_insurance'
   );
   // Nur offene Anfragen sind bearbeitbar; abgelaufene/abgelehnte Zeilen sind
   // Historie und dürfen die neue Anfrage nicht verdecken.
@@ -303,8 +304,10 @@ export function HelperStatusCard({ profile }: { profile: Profile }) {
       {profile.trust_level !== 'silver' ? (
         <>
           <Text style={[styles.hint, { color: c.onSurfaceVariant }]}>
-            Identitätsnachweis: Lade Ausweis und Haftpflichtversicherung hoch, damit die
-            Administration sie prüfen kann. PDF, JPG oder PNG, bis 20 MB.
+            Identitätsnachweis: Lade ein Selfie hoch, auf dem dein Gesicht und das Lichtbild deines
+            Ausweises sichtbar sind. Bitte decke Ausweisnummer und Anschrift ab. Die Administration
+            prüft das Bild; danach giltst du 90 Tage als „Identität vorab geprüft“. Dauerhaft
+            bestätigt wird die Identität beim ersten Treffen durch den Tierhalter.
           </Text>
           {verificationsQuery.isPending ? (
             <LoadingView label="Verifizierung wird geladen …" />
@@ -316,7 +319,7 @@ export function HelperStatusCard({ profile }: { profile: Profile }) {
           ) : openVerifications.length === 0 ? (
             <EmptyText>
               {verifications.length > 0
-                ? 'Deine letzte Prüfanfrage ist abgelaufen. Stelle eine neue an, um Ausweis und Haftpflicht hochzuladen.'
+                ? 'Deine letzte Prüfanfrage ist abgelaufen. Stelle eine neue an, um ein Selfie mit Ausweis hochzuladen.'
                 : 'Noch keine Identitätsprüfung angefragt.'}
             </EmptyText>
           ) : (
@@ -332,6 +335,14 @@ export function HelperStatusCard({ profile }: { profile: Profile }) {
               pending={requestVerification.isPending}
               onPress={() => requestVerification.mutate()}
             />
+          ) : null}
+          {profile.verified_via === 'identity_selfie' &&
+          profile.identity_precheck_expires_at !== null ? (
+            <Text style={[styles.hint, { color: c.onSurfaceVariant }]}>
+              Vorprüfung gültig bis{' '}
+              {new Date(profile.identity_precheck_expires_at).toLocaleDateString('de-DE')}. Danach
+              einfach erneut hochladen.
+            </Text>
           ) : null}
         </>
       ) : null}
