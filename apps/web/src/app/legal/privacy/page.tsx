@@ -142,6 +142,32 @@ export default function PrivacyPage() {
           </table>
         </div>
 
+        <h2 className="text-2xl font-extrabold">Identitätsprüfung von Helfer:innen</h2>
+        <p>
+          Wer als Helfer:in auftreten will, kann die eigene Identität prüfen lassen. Dazu lädtst du
+          ein Selfie hoch, auf dem dein Gesicht und das Lichtbild deines Ausweises sichtbar sind –{' '}
+          <strong>Ausweisnummer und Anschrift bitte abdecken</strong>. Das Bild wird im privaten
+          Speicher von PfotenNetz abgelegt und ausschließlich von der Administration angesehen, um
+          Lichtbild, Vorname und Geburtsjahr mit deinen Angaben abzugleichen. Eine automatisierte
+          Gesichtserkennung oder ein biometrischer Abgleich findet nicht statt; das Bild wird nicht
+          weitergegeben und nach Abschluss der Prüfung nach 90 Tagen gelöscht.
+        </p>
+        <p>
+          Ist die Prüfung erfolgreich, zeigt dein Profil 90 Tage lang „Identität vorab geprüft“.
+          Dauerhaft bestätigt wird die Identität erst beim ersten Treffen mit einer Tierhalter:in:
+          Dort gleicht sie oder er Ausweis und Gesicht persönlich ab. Erst danach führt dein Profil
+          „Identität beim Treffen bestätigt“. Bestätigt die Tierhalter:in die Identität nicht, wird
+          die Betreuung abgebrochen und der Vorgang geht an die Administration.
+        </p>
+        <p>
+          Rechtsgrundlage für das Selfie mit Ausweis ist deine ausdrückliche Einwilligung (Art. 6
+          Abs. 1 lit. a DSGVO), die du jederzeit mit Wirkung für die Zukunft widerrufen kannst; für
+          den Live-Check beim Treffen die Durchführung des Vermittlungsvertrags und das berechtigte
+          Interesse an der Sicherheit der Vermittlung (Art. 6 Abs. 1 lit. b und f DSGVO). Ohne
+          Einwilligung kannst du weiterhin helfen, dann bleibt dein Profil jedoch als „Identität
+          nicht geprüft“ gekennzeichnet.
+        </p>
+
         <h2 className="text-2xl font-extrabold">Standortdaten und Hintergrund-Tracking</h2>
         <p>
           Erst wenn die betreuende Person in einer aktiven Betreuung „Live-Tracking starten“ wählt,
