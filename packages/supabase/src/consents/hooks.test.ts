@@ -27,20 +27,14 @@ describe('needsLegalReacceptance', () => {
 
   it('is silent once the current version is accepted', () => {
     expect(
-      needsLegalReacceptance(
-        [consent('terms', CURRENT), consent('privacy', CURRENT)],
-        CURRENT
-      )
+      needsLegalReacceptance([consent('terms', CURRENT), consent('privacy', CURRENT)], CURRENT)
     ).toBe(false);
   });
 
   it('ignores revoked consents', () => {
     expect(
       needsLegalReacceptance(
-        [
-          consent('terms', CURRENT, '2026-12-07T00:00:00Z'),
-          consent('privacy', CURRENT),
-        ],
+        [consent('terms', CURRENT, '2026-12-07T00:00:00Z'), consent('privacy', CURRENT)],
         CURRENT
       )
     ).toBe(true);

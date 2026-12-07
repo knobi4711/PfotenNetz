@@ -43,9 +43,7 @@ export function acceptedDocumentVersion(
   consents: Consent[] | undefined,
   kind: ConsentKind
 ): string | null {
-  const active = (consents ?? []).find(
-    (entry) => entry.kind === kind && entry.revoked_at === null
-  );
+  const active = (consents ?? []).find((entry) => entry.kind === kind && entry.revoked_at === null);
   return active?.document_version ?? null;
 }
 
