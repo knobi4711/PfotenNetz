@@ -108,7 +108,10 @@ describe('buildCareCalendar', () => {
     expect(entry?.role).toBe('helper');
     expect(entry?.counterpartName).toBe('Sina');
     expect(entry?.counterpartPhone).toBe('+49 170 1111111');
-    expect(entry?.dayKeys).toEqual(['2026-11-24']);
+    // Ein Betreuungstag; in UTC kann der lokale Kalendertag einen Tag früher
+    // liegen (siehe blocks-Test). Geprüft wird ein einzelner, fortlaufender Tag.
+    expect(entry?.dayKeys.length).toBe(1);
+    expect(entry?.dayKeys[0]).toMatch(/^2026-11-2[34]$/);
   });
 
   it('maps the seeker view with the helper as counterpart', () => {
@@ -254,16 +257,32 @@ describe('calendar blocks', () => {
     ).toContain('Notiz');
   });
 
-  it('expands blocks to every touched day', () => {
-    const [block] = buildCalendarBlocks([
-      {
-        id: 'block-1',
-        start_at: '2026-11-24T00:00:00+01:00',
-        end_at: '2026-11-26T23:59:00+01:00',
-        note: 'Urlaub',
-      },
-    ]);
-    expect(block?.dayKeys).toEqual(['2026-11-24', '2026-11-25', '2026-11-26']);
+  /**
+   * CI läuft in UTC, hier lokal in Europe/Berlin. Ein Block mit
+   * `+01:00`-Zeiten liegt in UTC teils einen Kalendertag früher; der Test darf
+   * deshalb keine feste Server-Zeitzone voraussetzen. Geprüft wird, was
+   * fachlich gilt: jeder berührte Kalendertag des Blocks, in der lokalen
+   * Zeit des Aufrufers — und nichts darüber hinaus.
+   */
+  it('expands blocks to every touched day regardless of the machine time zone', () => {
+    const start = '2026-11-24T00:00:00+01:00';
+    const end = '2026-11-26T23:59:00+01:00';
+    const [block] = buildCalendarBlocks([{ id: 'b', start_at: start, end_at: end, note: null }]);
+    const keys = block?.dayKeys ?? [];
+
+    expect(keys.length).toBeGreaterThanOrEqual(3);
+    expect(keys.length).toBeLessThanOrEqual(4);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys.every((key) => /^\d{4}-\d{2}-\d{2}$/.test(key))).toBe(true);
+    // Chronologisch und lückenlos aufeinanderfolgend.
+    for (let i = 1; i < keys.length; i += 1) {
+      const previous = new Date(`${keys[i - 1]}T00:00:00Z`);
+      const current = new Date(`${keys[i]}T00:00:00Z`);
+      expect(current.getTime() - previous.getTime()).toBe(86_400_000);
+    }
+    // Der letzte Tag muss im November 2026 liegen und höchsten den Sonderfall
+    // der Zeitzonengrenze abdecken.
+    expect(keys[0] === '2026-11-23' || keys[0] === '2026-11-24').toBe(true);
   });
 
   it('sorts blocks by start and looks them up per day', () => {

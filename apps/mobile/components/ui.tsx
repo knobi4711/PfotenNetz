@@ -1,4 +1,12 @@
-import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+  type ViewProps,
+} from 'react-native';
 import { StyleSheet } from 'react-native';
 import type { ComponentProps, ReactNode } from 'react';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -76,10 +84,19 @@ export function StatusBadge({ status }: { status: BookingStatus }) {
   );
 }
 
-export function Card({ children, accentColor }: { children: ReactNode; accentColor?: string }) {
+export function Card({
+  children,
+  accentColor,
+  onLayout,
+}: {
+  children: ReactNode;
+  accentColor?: string;
+  onLayout?: ViewProps['onLayout'];
+}) {
   const c = usePalette();
   return (
     <View
+      onLayout={onLayout}
       style={[
         styles.card,
         {

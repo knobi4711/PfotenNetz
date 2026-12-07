@@ -457,7 +457,18 @@ export default function BookingDetailPage() {
                     <button
                       className="btn-primary w-full"
                       disabled={pending}
-                      onClick={() => complete.mutate(id)}
+                      onClick={() =>
+                        complete.mutate(id, {
+                          // Nach dem Abschließen direkt zum Bewertungsbereich springen.
+                          onSuccess: () => {
+                            window.requestAnimationFrame(() => {
+                              document
+                                .getElementById('bewertung')
+                                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            });
+                          },
+                        })
+                      }
                     >
                       Betreuung abschließen
                     </button>
@@ -561,8 +572,14 @@ export default function BookingDetailPage() {
               <WebTrackingRecorder bookingId={id} />
             ) : null}
             {value.status === 'completed' && (isSeeker || isHelper) ? (
-              <section className="card mt-6 p-7">
+              <section id="bewertung" className="card mt-6 scroll-mt-24 p-7">
                 <h2 className="text-xl font-extrabold">Bewertung</h2>
+                {isHelper && value.rating_seeker === null ? (
+                  <p className="mt-2 text-sm font-semibold text-secondary">
+                    Danke, dass du die Betreuung abgeschlossen hast. Bitte bewerte jetzt die
+                    Zusammenarbeit.
+                  </p>
+                ) : null}
                 {isSeeker ? (
                   value.rating_helper === null ? (
                     <RatingForm

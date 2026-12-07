@@ -332,6 +332,8 @@ export default function BookingDetailScreen() {
   // the booking reaches a terminal status; this stops the device-side uploads
   // and the persistent foreground-service notification at the same moment.
   const previousStatus = useRef<BookingStatus | null>(null);
+  const scrollRef = useRef<ScrollView>(null);
+  const ratingOffset = useRef(0);
   useEffect(() => {
     const status = booking?.status ?? null;
     const terminated = status === 'completed' || status === 'cancelled' || status === 'disputed';
@@ -355,6 +357,7 @@ export default function BookingDetailScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: c.surface }]}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
@@ -790,7 +793,15 @@ export default function BookingDetailScreen() {
                   pending={complete.isPending}
                   disabled={anyPending}
                   onPress={() => {
-                    if (bookingId !== undefined) complete.mutate(bookingId);
+                    if (bookingId === undefined) return;
+                    complete.mutate(bookingId, {
+                      // Nach dem Abschluss direkt zum Bewertungsbereich springen.
+                      onSuccess: () => {
+                        setTimeout(() => {
+                          scrollRef.current?.scrollTo({ y: ratingOffset.current, animated: true });
+                        }, 350);
+                      },
+                    });
                   }}
                 />
               </Card>
@@ -859,8 +870,18 @@ export default function BookingDetailScreen() {
             ) : null}
 
             {booking.status === 'completed' ? (
-              <Card>
+              <Card
+                onLayout={(event: { nativeEvent: { layout: { y: number } } }) => {
+                  ratingOffset.current = event.nativeEvent.layout.y;
+                }}
+              >
                 <SectionTitle>Bewertung</SectionTitle>
+                {isHelper && booking.rating_seeker === null ? (
+                  <Text style={[styles.ratingHint, { color: c.secondary }]}>
+                    Danke, dass du die Betreuung abgeschlossen hast. Bitte bewerte jetzt die
+                    Zusammenarbeit.
+                  </Text>
+                ) : null}
                 {isSeeker ? (
                   booking.rating_helper === null ? (
                     <RatingForm
@@ -972,6 +993,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   timelineLabelCurrent: { fontFamily: appFonts.extrabold },
+  ratingHint: { fontFamily: appFonts.semibold, fontSize: 13, lineHeight: 19, marginBottom: 8 },
   ratingForm: { marginTop: 4, gap: 12 },
   rateTitle: {
     fontFamily: appFonts.semibold,
