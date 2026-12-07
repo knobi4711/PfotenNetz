@@ -43,6 +43,7 @@ import { timebankTxDescription, timebankTxTypeLabels } from '../../lib/booking';
 import { webBaseUrl } from '../../lib/web-url';
 import { AvailabilityManager } from '../../components/helper-availability';
 import { HelperStatusCard } from '../../components/helper-status';
+import { LegalReacceptanceCard } from '../../components/legal-reacceptance-card';
 import { PetHomeCard } from '../../components/helper-location';
 import { openOnboarding } from '../../lib/onboarding';
 import { useTheme, type ThemeMode } from '../../providers/theme';
@@ -809,6 +810,7 @@ export default function ProfileScreen() {
                 onPress={() => openOnboarding('intro')}
               />
             </Card>
+            <LegalReacceptanceCard />
             <HelperStatusCard profile={profile} />
             <View
               onLayout={(event) => {
