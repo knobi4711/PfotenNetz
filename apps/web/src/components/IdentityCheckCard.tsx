@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  IDENTITY_CHECK_GRACE_DAYS,
   useBookingIdentityStatus,
   useOwnProfile,
   useRecordIdentityCheck,
@@ -12,6 +13,10 @@ import { useState } from 'react';
  * gleicht ihn mit dem Ausweis ab. Erst danach gilt die Identität dauerhaft als
  * bestätigt. Wird der Check verweigert, bricht die Betreuung ab und der Fall
  * landet bei der Administration (serverseitig, `record_booking_identity_check`).
+ *
+ * Der Live-Check ist auch nach dem Abschluss noch möglich (binnen
+ * IDENTITY_CHECK_GRACE_DAYS), damit ein vergessener Abgleich nicht dauerhaft
+ * die Verifizierung der Helferin verhindert.
  */
 export function IdentityCheckCard({ bookingId }: { bookingId: string }) {
   const profile = useOwnProfile();
@@ -70,7 +75,8 @@ export function IdentityCheckCard({ bookingId }: { bookingId: string }) {
           ? ' Das Selfie wurde vorab geprüft, aber niemand hat die Person mit dem Ausweis abgeglichen.'
           : ' Es gibt noch keine Vorprüfung.'}{' '}
         Bitte vergleiche beim ersten Treffen den Ausweis mit dem Gesicht. Erst danach gilt die
-        Person als authentifiziert.
+        Person als authentifiziert. Falls du den Abgleich beim Treffen vergessen hast, kannst du ihn
+        hier noch bis {IDENTITY_CHECK_GRACE_DAYS} Tage nach der Betreuung nachholen.
       </p>
       <p className="mt-2 text-sm text-on-surface-variant">
         {value.helper_precheck_expires_at
@@ -98,8 +104,8 @@ export function IdentityCheckCard({ bookingId }: { bookingId: string }) {
       {confirmingFailed ? (
         <div className="mt-4 rounded-xl bg-error-container/60 p-4">
           <p className="text-sm font-semibold text-on-error-container">
-            Identität nicht bestätigen? Die Betreuung wird abgebrochen und die Administration
-            informiert.
+            Identität nicht bestätigen? Die Administration wird informiert; eine noch nicht
+            abgeschlossene Betreuung wird abgebrochen.
           </p>
           <div className="mt-3 flex flex-wrap gap-3">
             <button

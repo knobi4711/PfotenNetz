@@ -8,6 +8,41 @@ export type AdminHelperVerification =
 
 export const HELPER_VERIFICATION_TYPES: VerificationType[] = ['selfie_id'];
 
+/** Wie lange nach der Betreuung ein Live-Check noch erfasst werden darf (Serverregel). */
+export const IDENTITY_CHECK_GRACE_DAYS = 30;
+
+/**
+ * Kann die Identität für diese Betreuung noch geprüft werden?
+ *
+ * Ich habe den Live-Check verpasst, wenn die Betreuung abgeschlossen oder
+ * storniert wurde – dann zählt das Treffen trotzdem, aber nur binnen 30 Tagen
+ * nach dem letzten Statuswechsel (`closed_at`, sonst `cancelled_at` bzw.
+ * `updated_at`).
+ */
+export function identityCheckWindowOpen(
+  booking: {
+    status: string;
+    closed_at?: string | null;
+    cancelled_at?: string | null;
+    updated_at?: string | null;
+  },
+  now: Date = new Date()
+): boolean {
+  if (booking.status === 'confirmed' || booking.status === 'in_progress') return true;
+  if (booking.status !== 'completed' && booking.status !== 'cancelled') return false;
+  const reference = booking.closed_at ?? booking.cancelled_at ?? booking.updated_at ?? null;
+  if (reference === null) return true;
+  const deadline = new Date(reference);
+  if (Number.isNaN(deadline.getTime())) return true;
+  deadline.setDate(deadline.getDate() + IDENTITY_CHECK_GRACE_DAYS);
+  return deadline.getTime() >= now.getTime();
+}
+
+/** Nur ein noch nicht dauerhaft bestätigter Helfer braucht die Prüfung. */
+export function identityCheckStillNeeded(helperVerifiedVia: string | null | undefined): boolean {
+  return helperVerifiedVia !== 'identity_live';
+}
+
 export interface IdentityCheckStatus {
   helper_id: string | null;
   helper_name: string | null;
@@ -29,6 +64,39 @@ export async function fetchBookingIdentityStatus(
   if (error) throw error;
   const row = Array.isArray(data) ? data[0] : data;
   return (row ?? null) as IdentityCheckStatus | null;
+}
+
+/**
+ * Ist der Live-Check für die Betreuung noch offen und sinnvoll?
+ *
+ * Die Karte soll nach Abschluss der Betreuung nicht verschwinden: Wer den
+ * Ausweis beim Treffen vergessen hat, kann die Helferin binnen 30 Tagen
+ * nachprüfen. Bei einer bereits entschiedenen Prüfung zeigt die Karte das
+ * Ergebnis; ist die Helferin schon dauerhaft bestätigt, braucht es sie nicht
+ * mehr. Nur wenn die Serverfunktion nicht erreichbar ist, bleibt es beim
+ * bisherigen Verhalten (offene Betreuungen anzeigen), damit keine leere Karte
+ * entsteht.
+ */
+export async function fetchIdentityCheckOpen(
+  client: SupabaseClient<Database>,
+  bookingId: string,
+  booking: {
+    status: string;
+    closed_at?: string | null;
+    cancelled_at?: string | null;
+    updated_at?: string | null;
+  }
+): Promise<boolean> {
+  if (!identityCheckWindowOpen(booking)) return false;
+  let status: IdentityCheckStatus | null = null;
+  try {
+    status = await fetchBookingIdentityStatus(client, bookingId);
+  } catch {
+    return booking.status === 'confirmed' || booking.status === 'in_progress';
+  }
+  if (status === null || status.helper_id === null) return false;
+  if (status.check_outcome !== null) return true;
+  return identityCheckStillNeeded(status.helper_verified_via);
 }
 
 /**

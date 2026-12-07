@@ -77,6 +77,9 @@ export function useRecordIdentityCheck() {
       void queryClient.invalidateQueries({ queryKey: ['bookings'] });
       void queryClient.invalidateQueries({ queryKey: ['profile'] });
       void queryClient.invalidateQueries({ queryKey: ['helpers'] });
+      // Der Live-Check vergibt (oder entzieht) das Vertrauensmerkmal, also auch
+      // die Bürgschaftsansicht aktualisieren.
+      void queryClient.invalidateQueries({ queryKey: ['trust'] });
     },
   });
 }

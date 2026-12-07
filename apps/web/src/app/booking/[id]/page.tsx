@@ -4,6 +4,7 @@ import { useState } from 'react';
 import {
   FLEXIBLE_BOOKING_TIME_LABEL,
   formatTrackingRadius,
+  identityCheckWindowOpen,
   useAcceptBooking,
   useBooking,
   useBookingGroup,
@@ -192,12 +193,21 @@ export default function BookingDetailPage() {
   const groupedPetNames = groupedPets.map((item) => item.pet.name);
   const isHelper = value?.helper_id === user.data?.id;
   const isSeeker = value?.seeker_id === user.data?.id;
+  const isAdmin = profile.data?.role === 'admin';
+  // Der Live-Check ist Sache der Tierhalterin. Die Karte bleibt nach dem
+  // Abschluss 30 Tage offen (Frist prüft der Server), damit ein vergessener
+  // Ausweisabgleich die Verifizierung nicht dauerhaft verhindert.
+  const showIdentityCheck =
+    value !== null &&
+    value !== undefined &&
+    value.helper_id !== null &&
+    (isSeeker === true || isAdmin === true) &&
+    identityCheckWindowOpen(value);
   const isOpenRequest =
     value?.status === 'requested' &&
     value.helper_id === null &&
     value.seeker_id !== user.data?.id &&
     (profile.data?.role === 'helper' || profile.data?.role === 'admin');
-  const isAdmin = profile.data?.role === 'admin';
   const canAcceptOpen = useCanAcceptOpenBooking(isOpenRequest === true ? (id ?? null) : null);
 
   // Helpers get the emergency data of the cared-for pets automatically once
@@ -260,7 +270,7 @@ export default function BookingDetailPage() {
               </span>
             </div>
             <div className="mt-8 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-              {isSeeker && value.helper_id && value.status === 'confirmed' ? (
+              {showIdentityCheck ? (
                 <div className="lg:col-span-2">
                   <IdentityCheckCard bookingId={value.id} />
                 </div>

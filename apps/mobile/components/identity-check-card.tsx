@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import {
+  IDENTITY_CHECK_GRACE_DAYS,
   useBookingIdentityStatus,
   useOwnProfile,
   useRecordIdentityCheck,
@@ -20,6 +21,10 @@ import {
  * Live-Check bei der Betreuung: Der Tierhalter gleicht den Helfer persönlich mit
  * dem Ausweis ab. Erst danach gilt die Identität dauerhaft als bestätigt; eine
  * Verweigerung bricht die Betreuung ab und informiert die Administration.
+ *
+ * Der Live-Check ist auch nach dem Abschluss noch möglich (binnen
+ * IDENTITY_CHECK_GRACE_DAYS), damit ein vergessener Abgleich nicht dauerhaft
+ * die Verifizierung der Helferin verhindert.
  */
 export function IdentityCheckCard({ bookingId }: { bookingId: string }) {
   const c = usePalette();
@@ -88,7 +93,8 @@ export function IdentityCheckCard({ bookingId }: { bookingId: string }) {
         {precheck
           ? 'Das Selfie wurde vorab geprüft, aber niemand hat die Person mit dem Ausweis abgeglichen.'
           : 'Es gibt noch keine Vorprüfung.'}{' '}
-        Bitte vergleiche beim ersten Treffen den Ausweis mit dem Gesicht.
+        Bitte vergleiche beim ersten Treffen den Ausweis mit dem Gesicht. Ein vergessener Abgleich
+        lässt sich hier noch bis {IDENTITY_CHECK_GRACE_DAYS} Tage nach der Betreuung nachholen.
       </Text>
       {value.helper_precheck_expires_at ? (
         <Text style={[styles.meta, { color: c.onSurfaceVariant }]}>
@@ -118,8 +124,8 @@ export function IdentityCheckCard({ bookingId }: { bookingId: string }) {
       {confirmingFailed ? (
         <View style={[styles.confirm, { backgroundColor: c.surfaceContainerLow }]}>
           <Text style={[styles.result, { color: c.onSurface }]}>
-            Identität nicht bestätigen? Die Betreuung wird abgebrochen und die Administration
-            informiert.
+            Identität nicht bestätigen? Die Administration wird informiert; eine noch nicht
+            abgeschlossene Betreuung wird abgebrochen.
           </Text>
           <ActionButton
             title="Ja, nicht bestätigen"

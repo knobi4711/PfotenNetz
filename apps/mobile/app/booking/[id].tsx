@@ -307,13 +307,24 @@ export default function BookingDetailScreen() {
   const isHelper =
     booking !== null && booking.helper_id !== null && booking.helper_id === currentUserId;
   const isSeeker = booking !== null && booking.seeker_id === currentUserId;
+  const isAdmin = profileQuery.data?.role === 'admin';
+  // Der Live-Check ist Sache der Tierhalterin. Die Karte bleibt nach dem
+  // Abschluss 30 Tage offen (Frist prüft der Server), damit ein vergessener
+  // Ausweisabgleich die Verifizierung nicht dauerhaft verhindert.
+  const showIdentityCheck =
+    booking !== null &&
+    booking.helper_id !== null &&
+    (isSeeker || isAdmin) &&
+    (booking.status === 'confirmed' ||
+      booking.status === 'in_progress' ||
+      booking.status === 'completed' ||
+      booking.status === 'cancelled');
   const isOpenRequest =
     booking !== null &&
     booking.status === 'requested' &&
     booking.helper_id === null &&
     booking.seeker_id !== currentUserId &&
     (profileQuery.data?.role === 'helper' || profileQuery.data?.role === 'admin');
-  const isAdmin = profileQuery.data?.role === 'admin';
   const canAcceptOpen = useCanAcceptOpenBooking(
     isOpenRequest && bookingId !== undefined ? bookingId : null
   );
@@ -453,9 +464,7 @@ export default function BookingDetailScreen() {
               ) : null}
             </Card>
 
-            {isSeeker && booking.helper_id !== null && booking.status === 'confirmed' ? (
-              <IdentityCheckCard bookingId={booking.id} />
-            ) : null}
+            {showIdentityCheck ? <IdentityCheckCard bookingId={booking.id} /> : null}
 
             {showEmergencyCards ? (
               <Card accentColor={c.error}>
