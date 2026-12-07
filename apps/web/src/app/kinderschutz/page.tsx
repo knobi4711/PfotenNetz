@@ -46,6 +46,13 @@ export default function ChildSafetyPage() {
           ist das Mindestalter zu bestätigen. Bei begründetem Verdacht auf ein Alter unter 18 Jahren
           wird das Konto gesperrt, bis eine Altersverifikation erfolgt ist.
         </p>
+        <p>
+          Die freiwillige Identitätsprüfung besteht aus einem Selfie mit sichtbarem Lichtbild auf
+          dem Ausweis und einem anschließenden Live-Check beim ersten Treffen durch die
+          Tierhalter:in. Sie ist kein Kinder- oder Jugendschutz-Altersnachweis: Das Mindestalter
+          wird weiterhin nur per Selbstauskunft bestätigt, und die Prüfung ersetzt keine
+          Ausweiskontrolle bei der Registrierung.
+        </p>
 
         <h2 className="text-2xl font-extrabold">Zusammenarbeit mit Behörden</h2>
         <p>

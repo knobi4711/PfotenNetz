@@ -6,6 +6,7 @@ import {
   useMyVouches,
   useOwnProfile,
   useOwnVerifications,
+  useRecordConsent,
   useRemoveVerificationFile,
   useRequestHelperStatus,
   useRevokeVouch,
@@ -14,6 +15,7 @@ import {
   type Verification,
   type Vouch,
 } from '@pfotennetz/supabase';
+import { LEGAL_VERSION } from '@pfotennetz/shared';
 import { useState } from 'react';
 
 const VERIFICATION_LABELS: Record<string, string> = {
@@ -188,6 +190,7 @@ export function HelperStatusCard({ className = '' }: { className?: string }) {
   const profile = useOwnProfile();
   const vouches = useMyVouches();
   const requestVerification = useRequestHelperStatus();
+  const recordConsent = useRecordConsent();
   const enableHelper = useEnableHelperMode();
   const disableHelper = useDisableHelperMode();
   const verifications = useOwnVerifications();
@@ -380,8 +383,16 @@ export function HelperStatusCard({ className = '' }: { className?: string }) {
               <button
                 type="button"
                 className="btn-secondary mt-3"
-                disabled={requestVerification.isPending}
-                onClick={() => requestVerification.mutate()}
+                disabled={requestVerification.isPending || recordConsent.isPending}
+                onClick={async () => {
+                  // Einwilligung vor der Prüfanfrage nachweisen (Art. 7 Abs. 1 DSGVO).
+                  await recordConsent.mutateAsync({
+                    kind: 'identity_selfie',
+                    documentVersion: LEGAL_VERSION,
+                    source: 'web',
+                  });
+                  requestVerification.mutate();
+                }}
               >
                 {requestVerification.isPending ? 'Wird angefragt …' : 'Identitätsprüfung anfragen'}
               </button>

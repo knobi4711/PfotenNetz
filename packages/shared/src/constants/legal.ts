@@ -14,7 +14,7 @@ export const LEGAL_ENTITY = {
   email: 'hallo@pfotennetz.app',
   website: 'pfotennetz.app',
   websiteUrl: 'https://pfotennetz.app',
-  updatedAt: '30. November 2026',
+  updatedAt: '7. Dezember 2026',
 } as const;
 
 /**
@@ -22,7 +22,7 @@ export const LEGAL_ENTITY = {
  * beim nächsten inhaltlichen Einschnitt in AGB oder Datenschutz erhöht werden,
  * damit Einwilligungen einer Fassung zugeordnet werden können.
  */
-export const LEGAL_VERSION = '2026-11-30';
+export const LEGAL_VERSION = '2026-12-07';
 
 export const CONSENT_KINDS = [
   'age_confirmation',
@@ -31,6 +31,7 @@ export const CONSENT_KINDS = [
   'background_location',
   'push_hazard_alerts',
   'push_other',
+  'identity_selfie',
 ] as const;
 
 export type ConsentKind = (typeof CONSENT_KINDS)[number];
@@ -42,6 +43,7 @@ export const CONSENT_KIND_LABELS: Record<ConsentKind, string> = {
   background_location: 'Standort im Hintergrund',
   push_hazard_alerts: 'Gefahren- und Vermisst-Warnungen',
   push_other: 'Sonstige Benachrichtigungen',
+  identity_selfie: 'Identitätsprüfung per Selfie mit Ausweis',
 };
 
 export function legalEntityAddressLine(): string {

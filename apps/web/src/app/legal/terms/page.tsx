@@ -45,14 +45,29 @@ export default function TermsPage() {
           prüfen.
         </p>
 
-        <h2 className="text-2xl font-extrabold">5. Haftung und Versicherung</h2>
+        <h2 className="text-2xl font-extrabold">5. Identitätsnachweis und Verifizierung</h2>
+        <p>
+          Helfer:innen können ihre Identität freiwillig prüfen lassen: zunächst durch ein Selfie mit
+          sichtbarem Lichtbild auf dem Ausweis, das die Administration prüft, danach beim ersten
+          Treffen durch Abgleich des Ausweises mit der Person seitens der Tierhalter:in. Der
+          Live-Check ist Voraussetzung für eine dauerhafte Verifizierung; ohne ihn wird die
+          Betreuung nicht fortgesetzt. Eine Verifizierung ist eine Momentaufnahme und keine Garantie
+          für spätere Zuverlässigkeit. Ein Anspruch auf Verifizierung besteht nicht.
+        </p>
+
+        <h2 className="text-2xl font-extrabold">6. Haftung und Versicherung</h2>
+        <p>
+          Die Plattform kann die Richtigkeit von Profilen, die Eignung einer Betreuungsperson oder
+          den Betreuungserfolg nicht garantieren. Nutzer:innen müssen ihren eigenen Haftpflicht- und
+          Tierhalterhaftpflichtschutz einschließlich Fremdhütung prüfen.
+        </p>
         <p>
           Die Plattform kann die Richtigkeit von Profilen, die Eignung einer Betreuungsperson oder
           den Betreuungserfolg nicht garantieren. Nutzer:innen müssen ihren eigenen Haftpflicht- und
           Tierhalterhaftpflichtschutz einschließlich Fremdhütung prüfen.
         </p>
 
-        <h2 className="text-2xl font-extrabold">6. Vergütung</h2>
+        <h2 className="text-2xl font-extrabold">7. Vergütung</h2>
         <p>
           Vorrangig ist unentgeltliche Gegenseitigkeit über die Nachbarschafts-Stunden vorgesehen.
           Geldzahlungen dürfen nur im Rahmen der geltenden steuer-, sozial- und gewerberechtlichen
@@ -61,20 +76,20 @@ export default function TermsPage() {
           Abgaben verantwortlich.
         </p>
 
-        <h2 className="text-2xl font-extrabold">7. Meldungen und Moderation</h2>
+        <h2 className="text-2xl font-extrabold">8. Meldungen und Moderation</h2>
         <p>
           Gefahren, Missbrauch und falsche Angaben können gemeldet werden. PfotenNetz darf Inhalte
           bei Verstößen sperren oder entfernen; eine dauerhafte Verfügbarkeit wird nicht
           zugesichert. Nutzer:innen können andere Nutzer:innen blockieren.
         </p>
 
-        <h2 className="text-2xl font-extrabold">8. Konto und Beendigung</h2>
+        <h2 className="text-2xl font-extrabold">9. Konto und Beendigung</h2>
         <p>
           Das eigene Konto kann jederzeit selbst gelöscht werden. PfotenNetz kann Konten bei
           Verstößen gegen diese Bedingungen sperren oder löschen.
         </p>
 
-        <h2 className="text-2xl font-extrabold">9. Änderungen</h2>
+        <h2 className="text-2xl font-extrabold">10. Änderungen</h2>
         <p>
           Änderungen dieser Bedingungen werden in der App oder auf der Webseite angekündigt. Es gilt
           die jeweils veröffentlichte Fassung.
