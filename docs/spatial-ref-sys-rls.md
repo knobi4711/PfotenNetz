@@ -6,6 +6,13 @@ Der Security Advisor meldet `0013_rls_disabled_in_public` für
 `public.spatial_ref_sys`. Die Tabelle gehört zur PostGIS-Extension, die im
 Projekt im Schema `public` installiert ist.
 
+Zusätzlich meldete der Advisor dieselbe Regel für `public.zz_probe_tbl9`. Das
+war eine leere Diagnosetabelle aus einem früheren Testlauf (0 Zeilen,
+0 Byte) und ist mit Migration `20261209051003_drop_probe_artifacts.sql`
+entfernt worden, zusammen mit den übrigen `zz_*`-Testfunktionen und dem
+Scratch-Schema `zz_mw_py`. Der verbleibende Befund betrifft nur noch
+`spatial_ref_sys`.
+
 ## Warum Migration 066 das Problem nicht gelöst hat
 
 Auf dem gehosteten Projekt gehört `spatial_ref_sys` der Rolle `supabase_admin`.

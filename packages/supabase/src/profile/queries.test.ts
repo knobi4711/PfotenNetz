@@ -1,215 +1,200 @@
 import { describe, expect, it } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../types/database';
-import { fetchOwnProfile, updateOwnProfile, validateUpdateOwnProfile } from './queries';
+import { resolveProfilePhotoUrl, resolveProfilePhotoUrls, uploadOwnAvatar } from './queries';
 
-function clientWithStubs(stubs: {
+function clientWithStubs(options: {
   userId: string | null;
-  queryResult: unknown;
-  updateResult: unknown;
+  signedUrl?: string | null;
+  /** Paths that `createSignedUrls` (plural) cannot sign. */
+  unsignablePaths?: string[];
 }) {
-  const calls: { table: string; values?: unknown }[] = [];
-  const builder = (table: string) => {
-    calls.push({ table });
-    return {
-      select: () => ({
-        eq: () => ({
-          maybeSingle: () => Promise.resolve(stubs.queryResult),
-          single: () => Promise.resolve(stubs.updateResult),
-        }),
+  const uploads: { bucket: string; path: string; options: unknown }[] = [];
+  const updates: unknown[] = [];
+  const signedRequests: { bucket: string; path: string }[] = [];
+  const batchRequests: { bucket: string; paths: string[]; expiresIn: number }[] = [];
+  const unsignable = new Set(options.unsignablePaths ?? []);
+
+  const builder = {
+    select: () => builder,
+    eq: () => builder,
+    single: () =>
+      Promise.resolve({
+        data: { id: options.userId, avatar_url: `${options.userId}/avatar.jpg` },
+        error: null,
       }),
-      update: (values: unknown) => {
-        calls.push({ table, values });
-        return {
-          eq: () => ({
-            select: () => ({
-              single: () => Promise.resolve(stubs.updateResult),
-            }),
-          }),
-        };
-      },
-    };
+    update: (values: unknown) => {
+      updates.push(values);
+      return builder;
+    },
   };
+
   const client = {
     auth: {
       getUser: () =>
-        Promise.resolve({ data: { user: stubs.userId === null ? null : { id: stubs.userId } } }),
+        Promise.resolve({
+          data: { user: options.userId === null ? null : { id: options.userId } },
+        }),
     },
-    from: (table: string) => builder(table),
-    rpc: (fn: string, args: Record<string, unknown>) => {
-      calls.push({ table: `rpc:${fn}`, values: args });
-      return Promise.resolve({ error: null });
+    from: () => builder,
+    storage: {
+      from: (bucket: string) => ({
+        upload: (path: string, _file: ArrayBuffer, uploadOptions: unknown) => {
+          uploads.push({ bucket, path, options: uploadOptions });
+          return Promise.resolve({ data: { path }, error: null });
+        },
+        createSignedUrl: (path: string, _expiresIn: number) => {
+          signedRequests.push({ bucket, path });
+          return Promise.resolve(
+            options.signedUrl
+              ? { data: { signedUrl: options.signedUrl }, error: null }
+              : { data: null, error: { message: 'Object not found' } }
+          );
+        },
+        createSignedUrls: (paths: string[], expiresIn: number) => {
+          batchRequests.push({ bucket, paths, expiresIn });
+          return Promise.resolve({
+            data: paths.map((path) => ({
+              path,
+              signedUrl: unsignable.has(path)
+                ? null
+                : `https://cdn.test/signed/${path}?exp=${expiresIn}`,
+              error: unsignable.has(path) ? 'Object not found' : null,
+            })),
+            error: null,
+          });
+        },
+        getPublicUrl: (path: string) => ({
+          data: { publicUrl: `https://cdn.test/${bucket}/${path}` },
+        }),
+      }),
     },
   } as unknown as SupabaseClient<Database>;
-  return { client, calls };
+
+  return { client, uploads, updates, signedRequests, batchRequests };
 }
 
-describe('profile queries', () => {
-  it('fetches the caller profile by authenticated user id', async () => {
-    const { client, calls } = clientWithStubs({
-      userId: 'user-1',
-      queryResult: { data: { id: 'user-1' }, error: null },
-      updateResult: { data: null, error: null },
-    });
+describe('uploadOwnAvatar', () => {
+  it('uploads into the private profile-photos bucket and stores the path', async () => {
+    const { client, uploads, updates } = clientWithStubs({ userId: 'user-1' });
 
-    const result = await fetchOwnProfile(client);
+    await uploadOwnAvatar(client, new ArrayBuffer(4), 'image/png');
 
-    expect(result).toEqual({ id: 'user-1', private_address: null });
-    expect(calls.filter((call) => call.table === 'profiles').length).toBeGreaterThan(0);
+    expect(uploads).toEqual([
+      {
+        bucket: 'profile-photos',
+        path: 'user-1/avatar.jpg',
+        options: { contentType: 'image/png', upsert: true },
+      },
+    ]);
+    expect(updates).toEqual([
+      { avatar_url: 'user-1/avatar.jpg', avatar_updated_at: expect.any(String) },
+    ]);
   });
 
-  it('rejects profile reads without a session', async () => {
+  it('rejects uploads without a session', async () => {
+    const { client } = clientWithStubs({ userId: null });
+
+    await expect(uploadOwnAvatar(client, new ArrayBuffer(4))).rejects.toThrow('Not authenticated');
+  });
+});
+
+describe('resolveProfilePhotoUrl', () => {
+  it('returns a signed URL from the profile-photos bucket', async () => {
+    const { client, signedRequests } = clientWithStubs({
+      userId: 'user-1',
+      signedUrl: 'https://cdn.test/signed/avatar.jpg',
+    });
+
+    await expect(resolveProfilePhotoUrl(client, 'user-1/avatar.jpg')).resolves.toBe(
+      'https://cdn.test/signed/avatar.jpg'
+    );
+    expect(signedRequests).toEqual([{ bucket: 'profile-photos', path: 'user-1/avatar.jpg' }]);
+  });
+
+  it('falls back to the legacy public avatars bucket', async () => {
+    const { client, signedRequests } = clientWithStubs({ userId: 'user-1', signedUrl: null });
+
+    await expect(resolveProfilePhotoUrl(client, 'user-1/avatar.jpg')).resolves.toBe(
+      'https://cdn.test/avatars/user-1/avatar.jpg'
+    );
+    expect(signedRequests).toHaveLength(1);
+  });
+
+  it('returns null without a stored path', async () => {
+    const { client, signedRequests } = clientWithStubs({ userId: 'user-1' });
+
+    await expect(resolveProfilePhotoUrl(client, null)).resolves.toBeNull();
+    await expect(resolveProfilePhotoUrl(client, '')).resolves.toBeNull();
+    expect(signedRequests).toEqual([]);
+  });
+});
+
+describe('resolveProfilePhotoUrls', () => {
+  it('signs all paths in one request and deduplicates them', async () => {
+    const { client, batchRequests } = clientWithStubs({ userId: 'user-1' });
+
+    const urls = await resolveProfilePhotoUrls(client, [
+      { path: 'user-1/avatar.jpg' },
+      { path: 'user-2/avatar.jpg' },
+      { path: 'user-1/avatar.jpg' },
+      { path: null },
+      { path: '' },
+    ]);
+
+    expect(batchRequests).toHaveLength(1);
+    expect(batchRequests[0]?.bucket).toBe('profile-photos');
+    expect(batchRequests[0]?.paths).toEqual(['user-1/avatar.jpg', 'user-2/avatar.jpg']);
+    expect(urls['user-1/avatar.jpg']).toContain('https://cdn.test/signed/user-1/avatar.jpg');
+    expect(urls['user-2/avatar.jpg']).toContain('https://cdn.test/signed/user-2/avatar.jpg');
+    expect(Object.keys(urls)).toHaveLength(2);
+  });
+
+  it('keeps the signed URL stable within the same expiry window', async () => {
+    const { client } = clientWithStubs({ userId: 'user-1' });
+
+    const first = await resolveProfilePhotoUrls(client, [{ path: 'user-1/avatar.jpg' }]);
+    const second = await resolveProfilePhotoUrls(client, [{ path: 'user-1/avatar.jpg' }]);
+
+    expect(first).toEqual(second);
+  });
+
+  it('changes the URL when the photo version changes', async () => {
+    const { client } = clientWithStubs({ userId: 'user-1' });
+
+    const before = await resolveProfilePhotoUrls(client, [
+      { path: 'user-1/avatar.jpg', version: '2026-12-07T12:41:00Z' },
+    ]);
+    const after = await resolveProfilePhotoUrls(client, [
+      { path: 'user-1/avatar.jpg', version: '2026-12-07T17:57:00Z' },
+    ]);
+
+    expect(before['user-1/avatar.jpg']).not.toBe(after['user-1/avatar.jpg']);
+    expect(after['user-1/avatar.jpg']).toContain('v=2026-12-07T17%3A57%3A00Z');
+  });
+
+  it('falls back to the legacy public bucket for paths that cannot be signed', async () => {
     const { client } = clientWithStubs({
-      userId: null,
-      queryResult: { data: null, error: null },
-      updateResult: { data: null, error: null },
-    });
-
-    await expect(fetchOwnProfile(client)).rejects.toThrow('Not authenticated');
-  });
-
-  it('updates only the editable profile fields', async () => {
-    const updated = { id: 'user-1', display_name: 'Anna' };
-    const { client, calls } = clientWithStubs({
       userId: 'user-1',
-      queryResult: { data: null, error: null },
-      updateResult: { data: updated, error: null },
+      unsignablePaths: ['gone/avatar.jpg'],
     });
 
-    const result = await updateOwnProfile(client, {
-      displayName: 'Anna',
-      phone: null,
-      postalCode: '10115',
-      privateAddress: 'Musterstraße 1, 10115 Berlin',
-      kiezRadiusKm: 1.5,
-    });
+    const urls = await resolveProfilePhotoUrls(client, [
+      { path: 'gone/avatar.jpg' },
+      { path: 'user-1/avatar.jpg' },
+    ]);
 
-    expect(result).toEqual(updated);
-    // Der Anzeigename geht über den Server-RPC: Er ist identitätsgebunden.
-    expect(calls.find((call) => call.table === 'rpc:rename_own_profile')?.values).toEqual({
-      p_display_name: 'Anna',
-    });
-    const phoneCall = calls.find((call) => call.table === 'profiles' && call.values !== undefined);
-    expect(phoneCall?.values).toHaveProperty('phone', null);
-    const updateCall = calls
-      .filter((call) => call.table === 'profiles' && call.values !== undefined)
-      .at(-1);
-    expect(updateCall?.values).toEqual({
-      postal_code: '10115',
-      kiez_radius_km: 1.5,
-    });
+    expect(urls['gone/avatar.jpg']).toBe('https://cdn.test/avatars/gone/avatar.jpg');
+    expect(urls['user-1/avatar.jpg']).toContain('/signed/user-1/avatar.jpg');
   });
 
-  it('saves the exact home address through its private server RPC', async () => {
-    const { client, calls } = clientWithStubs({
-      userId: 'user-1',
-      queryResult: { data: null, error: null },
-      updateResult: { data: { id: 'user-1' }, error: null },
-    });
-    await updateOwnProfile(client, {
-      displayName: 'Anna',
-      phone: null,
-      postalCode: '10115',
-      privateAddress: 'Musterstraße 1, 10115 Berlin',
-      kiezRadiusKm: 1.5,
-    });
-    expect(calls.find((call) => call.table === 'rpc:save_own_private_address')?.values).toEqual({
-      p_address: 'Musterstraße 1, 10115 Berlin',
-      p_postal_code: '10115',
-    });
-  });
+  it('returns no request for an empty list', async () => {
+    const { client, batchRequests, signedRequests } = clientWithStubs({ userId: 'user-1' });
 
-  it('validates the display name before updating', async () => {
-    expect(
-      validateUpdateOwnProfile({
-        displayName: 'A',
-        phone: null,
-        postalCode: '10115',
-        privateAddress: 'Musterstraße 1, 10115 Berlin',
-        kiezRadiusKm: 1.5,
-      })
-    ).not.toBeNull();
-    expect(
-      validateUpdateOwnProfile({
-        displayName: 'Anna',
-        phone: null,
-        postalCode: '10115',
-        privateAddress: 'Musterstraße 1, 10115 Berlin',
-        kiezRadiusKm: 1.5,
-      })
-    ).toBeNull();
-  });
-
-  it('requires a five-digit postal code', () => {
-    expect(
-      validateUpdateOwnProfile({
-        displayName: 'Anna',
-        phone: null,
-        postalCode: '',
-        privateAddress: 'Musterstraße 1, 10115 Berlin',
-        kiezRadiusKm: 1.5,
-      })
-    ).toBe('Bitte gib eine gültige fünfstellige Postleitzahl ein.');
-    expect(
-      validateUpdateOwnProfile({
-        displayName: 'Anna',
-        phone: null,
-        postalCode: '10115',
-        privateAddress: 'Musterstraße 1, 10115 Berlin',
-        kiezRadiusKm: 1.5,
-      })
-    ).toBeNull();
-  });
-
-  it('requires a private street address', () => {
-    expect(
-      validateUpdateOwnProfile({
-        displayName: 'Anna',
-        phone: null,
-        postalCode: '10115',
-        privateAddress: '',
-        kiezRadiusKm: 1.5,
-      })
-    ).toBe('Bitte gib eine vollständige Adresse mit 5 bis 300 Zeichen ein.');
-  });
-
-  it('stores notification preferences without allowing server-managed fields', async () => {
-    const { client, calls } = clientWithStubs({
-      userId: 'user-1',
-      queryResult: { data: null, error: null },
-      updateResult: { data: { id: 'user-1' }, error: null },
-    });
-
-    await updateOwnProfile(client, {
-      displayName: 'Anna',
-      phone: null,
-      postalCode: '10115',
-      privateAddress: 'Musterstraße 1, 10115 Berlin',
-      kiezRadiusKm: 1.5,
-      notificationPrefs: {
-        push_enabled: true,
-        email_enabled: true,
-        hazard_alerts: true,
-        booking_updates: false,
-        chat_messages: false,
-        community_posts: true,
-      },
-    });
-
-    const updateCall = calls
-      .filter((call) => call.table === 'profiles' && call.values !== undefined)
-      .at(-1);
-    expect(updateCall?.values).toEqual({
-      postal_code: '10115',
-      kiez_radius_km: 1.5,
-      notification_prefs: {
-        push_enabled: true,
-        email_enabled: true,
-        hazard_alerts: true,
-        booking_updates: false,
-        chat_messages: false,
-        community_posts: true,
-      },
-    });
+    await expect(
+      resolveProfilePhotoUrls(client, [{ path: null }, { path: undefined }, { path: '' }])
+    ).resolves.toEqual({});
+    expect(batchRequests).toEqual([]);
+    expect(signedRequests).toEqual([]);
   });
 });

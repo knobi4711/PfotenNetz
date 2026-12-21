@@ -118,6 +118,8 @@ export interface HelperDetail {
   helper_id: string;
   display_name: string;
   avatar_url: string | null;
+  /** Zeitpunkt des letzten Foto-Wechsels; versioniert die signierte URL. */
+  avatar_updated_at: string | null;
   trust_level: string;
   /** 'identity' | 'community' | null – Herkunft der Verifizierung. */
   verified_via: string | null;

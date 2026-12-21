@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
@@ -14,6 +14,7 @@ import {
   useHelperDetail,
   useMyVouches,
   useOwnProfile,
+  useProfilePhotoUrl,
   useToggleHelperFavorite,
   useVouchForHelper,
   verifiedViaLabel,
@@ -23,6 +24,7 @@ import {
 import { bookingTypeLabels } from '../../lib/booking';
 import { formatAvailableDays } from '../../lib/helper-map';
 import { BlockUserButton } from '../../components/block-user-button';
+import { ImageViewer, useImageViewer } from '../../components/image-viewer';
 import {
   ActionButton,
   AppHeader,
@@ -50,6 +52,9 @@ export default function HelperDetailScreen() {
   const helperId = Array.isArray(rawId) ? (rawId[0] ?? null) : (rawId ?? null);
   const detailQuery = useHelperDetail(helperId);
   const detail = detailQuery.data ?? null;
+  const helperPhotoUrl =
+    useProfilePhotoUrl(detail?.avatar_url, detail?.avatar_updated_at).data ?? null;
+  const imageViewer = useImageViewer();
   const favoritesQuery = useFavoriteHelpers();
   const toggleFavorite = useToggleHelperFavorite();
   const favorited = (favoritesQuery.data ?? []).some(
@@ -93,11 +98,28 @@ export default function HelperDetailScreen() {
           <>
             <Card>
               <View style={styles.header}>
-                <View style={[styles.avatar, { backgroundColor: c.surfaceContainerHigh }]}>
-                  <Text style={[styles.avatarText, { color: c.primary }]}>
-                    {detail.display_name.trim().slice(0, 1).toUpperCase() || '🐾'}
-                  </Text>
-                </View>
+                {helperPhotoUrl !== null ? (
+                  <Pressable
+                    accessibilityLabel={`Profilfoto von ${detail.display_name} groß anzeigen`}
+                    accessibilityRole="button"
+                    onPress={() =>
+                      imageViewer.open(helperPhotoUrl, `Profilfoto von ${detail.display_name}`)
+                    }
+                    style={[styles.avatar, { backgroundColor: c.surfaceContainerHigh }]}
+                  >
+                    <Image
+                      accessible={false}
+                      source={{ uri: helperPhotoUrl }}
+                      style={styles.avatarImage}
+                    />
+                  </Pressable>
+                ) : (
+                  <View style={[styles.avatar, { backgroundColor: c.surfaceContainerHigh }]}>
+                    <Text style={[styles.avatarText, { color: c.primary }]}>
+                      {detail.display_name.trim().slice(0, 1).toUpperCase() || '🐾'}
+                    </Text>
+                  </View>
+                )}
                 <View style={styles.headerMain}>
                   <Text style={[styles.name, { color: c.onSurface }]}>{detail.display_name}</Text>
                   <Text style={[styles.trust, { color: c.onSurfaceVariant }]}>
@@ -341,6 +363,7 @@ export default function HelperDetailScreen() {
           </>
         )}
       </ScrollView>
+      <ImageViewer target={imageViewer.target} onClose={imageViewer.close} />
     </SafeAreaView>
   );
 }
@@ -446,6 +469,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: { fontFamily: appFonts.extrabold, fontSize: 24 },
+  avatarImage: { width: '100%', height: '100%', borderRadius: 100 },
   headerMain: { flex: 1 },
   name: { fontFamily: appFonts.extrabold, fontSize: 20, lineHeight: 28 },
   trust: { fontFamily: appFonts.semibold, fontSize: 13, lineHeight: 18, marginTop: 2 },

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { bookingTypeLabels } from '../../lib/booking';
@@ -12,6 +12,7 @@ import {
   useHelperSearchOrigin,
   useNearbyHelpers,
   useOwnPets,
+  useProfilePhotoUrls,
   useToggleHelperFavorite,
   verifiedViaLabel,
   type HelperSummary,
@@ -34,6 +35,7 @@ import {
   usePalette,
 } from '../../components/ui';
 import { FavoriteStarButton } from '../../components/helper-favorite';
+import { ImageViewer, ImageViewerButton, useImageViewer } from '../../components/image-viewer';
 import {
   formatAvailableDays,
   formatHelperDistance,
@@ -195,6 +197,8 @@ function HelperCard({
   onSelect,
   onOpenDetail,
   onRequest,
+  photoUrl,
+  onOpenPhoto,
 }: {
   helper: HelperSummary;
   selected: boolean;
@@ -205,6 +209,9 @@ function HelperCard({
   onSelect: () => void;
   onOpenDetail: () => void;
   onRequest: () => void;
+  /** Signed profile photo URL, if the helper has one. */
+  photoUrl: string | null;
+  onOpenPhoto: (url: string, label: string) => void;
 }) {
   const c = usePalette();
   const actionsVisible = showActions ?? selected;
@@ -220,16 +227,25 @@ function HelperCard({
           style={styles.helperBody}
         >
           <View style={styles.helperHeader}>
-            <View style={[styles.avatar, { backgroundColor: c.surfaceContainerHigh }]}>
-              <Text style={[styles.avatarText, { color: c.onSurfaceVariant }]}>
-                {helperInitial(helper.display_name)}
-              </Text>
-            </View>
+            {photoUrl !== null ? (
+              <Image accessible={false} source={{ uri: photoUrl }} style={styles.avatar} />
+            ) : (
+              <View style={[styles.avatar, { backgroundColor: c.surfaceContainerHigh }]}>
+                <Text style={[styles.avatarText, { color: c.onSurfaceVariant }]}>
+                  {helperInitial(helper.display_name)}
+                </Text>
+              </View>
+            )}
             <View style={styles.helperMain}>
               <Text style={[styles.helperName, { color: c.onSurface }]}>{helper.display_name}</Text>
               <Text style={[styles.helperTrust, { color: c.onSurfaceVariant }]}>
                 {trustLabel(helper.trust_level, helper.verified_via)}
               </Text>
+              <ImageViewerButton
+                label={`Profilbild von ${helper.display_name}`}
+                onOpen={onOpenPhoto}
+                url={photoUrl}
+              />
             </View>
             <Text style={[styles.distance, { color: c.primary }]}>
               {formatHelperDistance(helper.distance_km)}
@@ -303,6 +319,13 @@ export default function ExploreScreen() {
   const helpers = helpersQuery.data ?? [];
   const favoritesQuery = useFavoriteHelpers();
   const favorites = favoritesQuery.data ?? [];
+  const imageViewer = useImageViewer();
+  const helperPhotoUrls = useProfilePhotoUrls([
+    ...helpers.map((helper) => ({ path: helper.avatar_url })),
+    ...favorites.map((favorite) => ({ path: favorite.avatar_url })),
+  ]).data;
+  const helperPhotoUrl = (avatarPath: string | null): string | null =>
+    (avatarPath !== null ? helperPhotoUrls?.[avatarPath] : null) ?? null;
   const toggleFavorite = useToggleHelperFavorite();
   const favoriteIds = new Set(favorites.map((favorite) => favorite.helper_id));
   const isFavoritePending = (helperId: string) =>
@@ -365,6 +388,8 @@ export default function ExploreScreen() {
                 showActions
                 favorited
                 favoritePending={isFavoritePending(favorite.helper_id)}
+                photoUrl={helperPhotoUrl(favorite.avatar_url)}
+                onOpenPhoto={imageViewer.open}
                 onToggleFavorite={() => {
                   toggleHelperFavorite(favorite.helper_id);
                 }}
@@ -516,6 +541,8 @@ export default function ExploreScreen() {
                       selected={selectedId === helper.helper_id}
                       favorited={favoriteIds.has(helper.helper_id)}
                       favoritePending={isFavoritePending(helper.helper_id)}
+                      photoUrl={helperPhotoUrl(helper.avatar_url)}
+                      onOpenPhoto={imageViewer.open}
                       onToggleFavorite={() => {
                         toggleHelperFavorite(helper.helper_id);
                       }}
@@ -539,6 +566,7 @@ export default function ExploreScreen() {
           </>
         )}
       </ScrollView>
+      <ImageViewer target={imageViewer.target} onClose={imageViewer.close} />
     </SafeAreaView>
   );
 }
@@ -626,6 +654,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: { fontFamily: appFonts.extrabold, fontSize: 18 },
+  avatarImage: { width: '100%', height: '100%', borderRadius: 100 },
   helperMain: { flex: 1 },
   helperName: { fontFamily: appFonts.bold, fontSize: 16, lineHeight: 22 },
   helperTrust: { fontFamily: appFonts.regular, fontSize: 12, lineHeight: 18, marginTop: 2 },

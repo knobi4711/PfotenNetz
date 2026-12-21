@@ -4,6 +4,7 @@ import { PET_SPECIES_LABELS, type Pet, type PetSpecies } from '@pfotennetz/supab
 import { TASSO_PHONE_NUMBER, TASSO_PHONE_URL } from '@pfotennetz/shared';
 import Image from 'next/image';
 import { calculatePetAge, formatEmergencyList } from '../lib/pet-emergency';
+import { ImageViewerButton, ImageViewerSlot, useImageViewer } from './image-viewer-slot';
 import { petSpeciesEmoji } from '../lib/pets';
 
 function telHref(phone: string | null): string | null {
@@ -19,6 +20,7 @@ function telHref(phone: string | null): string | null {
  */
 export function PetEmergencyCard({ pet }: { pet: Pet }) {
   const vetPhoneHref = telHref(pet.vet_phone);
+  const imageViewer = useImageViewer();
 
   return (
     <section className="card mt-6 overflow-hidden">
@@ -38,6 +40,12 @@ export function PetEmergencyCard({ pet }: { pet: Pet }) {
         <div>
           <h2 className="text-2xl font-extrabold">{pet.name}</h2>
           <p>{PET_SPECIES_LABELS[pet.species as PetSpecies] ?? pet.species}</p>
+          <ImageViewerButton
+            label={`Foto von ${pet.name}`}
+            onOpen={imageViewer.open}
+            text="Foto anzeigen"
+            url={pet.avatar_url}
+          />
         </div>
       </div>
 
@@ -88,6 +96,7 @@ export function PetEmergencyCard({ pet }: { pet: Pet }) {
           </a>
         </div>
       ) : null}
+      <ImageViewerSlot viewer={imageViewer} />
     </section>
   );
 }

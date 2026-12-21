@@ -44,6 +44,10 @@ describe('deleteOwnStorageObjects', () => {
     const { client, removed } = fakeClient(
       {
         avatars: { '': [{ name: 'u1', id: null }], u1: [{ name: 'avatar.jpg', id: 'a' }] },
+        'profile-photos': {
+          '': [{ name: 'u1', id: null }],
+          u1: [{ name: 'avatar.jpg', id: 'ap' }],
+        },
         'verification-docs': { u1: [{ name: 'id.pdf', id: 'v' }] },
         'pet-photos': {
           '': [{ name: 'u1', id: null }],
@@ -71,6 +75,7 @@ describe('deleteOwnStorageObjects', () => {
 
     expect(removed).toEqual(
       expect.arrayContaining([
+        'profile-photos:u1/avatar.jpg',
         'avatars:u1/avatar.jpg',
         'verification-docs:u1/id.pdf',
         'pet-photos:u1/pet-1/avatar.jpg',
@@ -79,7 +84,7 @@ describe('deleteOwnStorageObjects', () => {
         'missing-pet-photos:sighting-1/sighting.jpg',
       ])
     );
-    expect(removed).toHaveLength(6);
+    expect(removed).toHaveLength(7);
   });
 
   it('does nothing when the account has no files', async () => {

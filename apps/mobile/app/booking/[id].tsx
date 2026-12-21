@@ -1,19 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  Image,
-  Modal,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Image, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   formatTrackingRadius,
+  identityCheckWindowOpen,
   useAcceptBooking,
   useBooking,
   useCanAcceptOpenBooking,
@@ -58,6 +50,7 @@ import {
   statusColor,
   usePalette,
 } from '../../components/ui';
+import { ImageViewer, ImageViewerButton, useImageViewer } from '../../components/image-viewer';
 import { IdentityCheckCard } from '../../components/identity-check-card';
 import {
   bookingTypeLabels,
@@ -257,7 +250,7 @@ export default function BookingDetailScreen() {
   const rateSeeker = useRateSeeker();
 
   const [ratingDone, setRatingDone] = useState(false);
-  const [largePhotoUrl, setLargePhotoUrl] = useState<string | null>(null);
+  const imageViewer = useImageViewer();
   const [refreshing, setRefreshing] = useState(false);
 
   const refresh = async () => {
@@ -315,10 +308,7 @@ export default function BookingDetailScreen() {
     booking !== null &&
     booking.helper_id !== null &&
     (isSeeker || isAdmin) &&
-    (booking.status === 'confirmed' ||
-      booking.status === 'in_progress' ||
-      booking.status === 'completed' ||
-      booking.status === 'cancelled');
+    identityCheckWindowOpen(booking);
   const isOpenRequest =
     booking !== null &&
     booking.status === 'requested' &&
@@ -532,33 +522,21 @@ export default function BookingDetailScreen() {
                     return (
                       <View key={petBookingId} style={styles.petGalleryItem}>
                         {photoUrl !== null ? (
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={`Tierbild von ${pet.name} groß anzeigen`}
-                            onPress={() => setLargePhotoUrl(photoUrl)}
-                            style={styles.petPhotoPreview}
-                          >
-                            <Image
-                              accessible={false}
-                              source={{ uri: photoUrl }}
-                              style={styles.petPhoto}
-                            />
-                          </Pressable>
+                          <Image
+                            accessible={false}
+                            source={{ uri: photoUrl }}
+                            style={styles.petPhoto}
+                          />
                         ) : null}
                         <Text style={[styles.petGalleryName, { color: c.onSurface }]}>
                           {pet.name}
                         </Text>
-                        {photoUrl !== null ? (
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={`Tierbild von ${pet.name} groß anzeigen`}
-                            onPress={() => setLargePhotoUrl(photoUrl)}
-                          >
-                            <Text style={[styles.photoHint, { color: c.primary }]}>
-                              Bild vergrößern
-                            </Text>
-                          </Pressable>
-                        ) : null}
+                        <ImageViewerButton
+                          label={`Foto von ${pet.name}`}
+                          onOpen={imageViewer.open}
+                          text="Foto anzeigen"
+                          url={photoUrl}
+                        />
                       </View>
                     );
                   })}
@@ -941,27 +919,7 @@ export default function BookingDetailScreen() {
           </>
         )}
       </ScrollView>
-      <Modal
-        animationType="fade"
-        onRequestClose={() => setLargePhotoUrl(null)}
-        transparent
-        visible={largePhotoUrl !== null}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Großes Tierbild schließen"
-          onPress={() => setLargePhotoUrl(null)}
-          style={styles.photoModal}
-        >
-          {largePhotoUrl !== null ? (
-            <Image
-              accessibilityLabel="Foto in voller Größe"
-              source={{ uri: largePhotoUrl }}
-              style={styles.largePhoto}
-            />
-          ) : null}
-        </Pressable>
-      </Modal>
+      <ImageViewer target={imageViewer.target} onClose={imageViewer.close} />
     </SafeAreaView>
   );
 }
@@ -1039,14 +997,6 @@ const styles = StyleSheet.create({
   petPhotoPreview: { alignItems: 'center' },
   petPhoto: { width: 120, height: 120, borderRadius: 20 },
   photoHint: { fontFamily: appFonts.semibold, fontSize: 12, lineHeight: 18, marginTop: 2 },
-  photoModal: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.86)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  largePhoto: { width: '100%', aspectRatio: 1, borderRadius: 24 },
   rateButton: {
     flex: 1,
     minHeight: 48,

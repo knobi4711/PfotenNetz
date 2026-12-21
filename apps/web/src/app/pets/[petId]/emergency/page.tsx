@@ -15,6 +15,11 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { WebHeader } from '../../../../components/WebHeader';
+import {
+  ImageViewerButton,
+  ImageViewerSlot,
+  useImageViewer,
+} from '../../../../components/image-viewer-slot';
 import { calculatePetAge, formatEmergencyList } from '../../../../lib/pet-emergency';
 
 function createToken(): string {
@@ -28,6 +33,7 @@ export default function EmergencyCardPage() {
   const pets = useOwnPets();
   const links = useOwnEmergencyCardLinks();
   const revoke = useRevokeEmergencyCardLink();
+  const imageViewer = useImageViewer();
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const pet = pets.data?.find((candidate) => candidate.id === petId);
@@ -91,7 +97,7 @@ export default function EmergencyCardPage() {
                     width={96}
                     height={96}
                     unoptimized
-                    className="h-24 w-24 rounded-full object-cover"
+                    className="h-24 w-24 shrink-0 rounded-full object-cover"
                   />
                 ) : (
                   <span className="text-6xl">
@@ -101,6 +107,12 @@ export default function EmergencyCardPage() {
                 <div>
                   <h2 className="text-2xl font-extrabold">{pet.name}</h2>
                   <p>{PET_SPECIES_LABELS[pet.species as PetSpecies] ?? pet.species}</p>
+                  <ImageViewerButton
+                    label={`Foto von ${pet.name}`}
+                    onOpen={imageViewer.open}
+                    text="Foto anzeigen"
+                    url={pet.avatar_url}
+                  />
                 </div>
               </div>
               <dl className="grid gap-4 p-6 sm:grid-cols-2">
@@ -168,6 +180,7 @@ export default function EmergencyCardPage() {
           </>
         ) : null}
       </div>
+      <ImageViewerSlot viewer={imageViewer} />
     </main>
   );
 }

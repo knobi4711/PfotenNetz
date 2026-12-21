@@ -21,6 +21,7 @@ import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import { bookingTypeLabel, petHomeLabel } from '@pfotennetz/shared';
 import { FooterScenery } from './FooterScenery';
+import { ImageViewerButton, ImageViewerSlot, useImageViewer } from './image-viewer-slot';
 import { PasskeyPanel } from './PasskeyPanel';
 import { WebHeader } from './WebHeader';
 import { getCurrentBrowserLocation } from '../lib/location';
@@ -200,6 +201,7 @@ export function Dashboard() {
   const respondContactRequest = useRespondContactRequest();
   const cancelContactRequest = useCancelContactRequest();
   const [greeting, setGreeting] = useState('Guten Tag');
+  const imageViewer = useImageViewer();
 
   useEffect(() => {
     const updateGreeting = () => setGreeting(currentGreeting());
@@ -321,6 +323,12 @@ export function Dashboard() {
                           {pet.breed ?? 'PfotenNetz-Mitglied'}
                           {pet.is_deceased ? ' · verstorben' : ''}
                         </p>
+                        <ImageViewerButton
+                          label={`Foto von ${pet.name}`}
+                          onOpen={imageViewer.open}
+                          text="Foto anzeigen"
+                          url={pet.avatar_url}
+                        />
                       </div>
                     </div>
                   ))}
@@ -640,11 +648,16 @@ export function Dashboard() {
             <Link href="/impressum" className="hover:text-primary">
               Impressum
             </Link>{' '}
+            ·{' '}
+            <Link href="/account/delete" className="hover:text-primary">
+              Profil löschen
+            </Link>{' '}
             · © 2026 PfotenNetz
           </span>
         </div>
         <FooterScenery />
       </footer>
+      <ImageViewerSlot viewer={imageViewer} />
     </div>
   );
 }

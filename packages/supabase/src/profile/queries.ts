@@ -135,6 +135,22 @@ export async function updateOwnProfile(
   return data;
 }
 
+/** Bucket for profile photos (private, owner resolved via the first path segment). */
+export const PROFILE_PHOTO_BUCKET = 'profile-photos';
+/** Public legacy bucket that holds photos uploaded before the switch. */
+const LEGACY_PROFILE_PHOTO_BUCKET = 'avatars';
+
+/**
+ * Signed URLs for profile photos.
+ *
+ * The expiry is rounded up to a fixed window instead of "now + 1h". Supabase
+ * derives the token from (path, expiresAt), so equal windows produce equal
+ * URLs. React Query can then treat the result as stable data and re-renders no
+ * longer mint a new signature on every render.
+ */
+const PROFILE_PHOTO_URL_WINDOW_SECONDS = 3600;
+const PROFILE_PHOTO_URL_WINDOW_MS = PROFILE_PHOTO_URL_WINDOW_SECONDS * 1000;
+
 export async function uploadOwnAvatar(
   client: SupabaseClient<Database>,
   fileData: ArrayBuffer,
@@ -143,15 +159,112 @@ export async function uploadOwnAvatar(
   const userId = await requireUserId(client);
   const path = `${userId}/avatar.jpg`;
   const upload = await client.storage
-    .from('avatars')
+    .from(PROFILE_PHOTO_BUCKET)
     .upload(path, fileData, { contentType, upsert: true });
   if (upload.error) throw upload.error;
+  // `avatar_updated_at` versions the signed URL. Without it every photo keeps
+  // the same URL (`{user}/avatar.jpg`), and devices keep showing the cached old
+  // picture even though the upload succeeded.
   const { data, error } = await client
     .from('profiles')
-    .update({ avatar_url: path })
+    .update({ avatar_url: path, avatar_updated_at: new Date().toISOString() })
     .eq('id', userId)
     .select('*')
     .single();
   if (error) throw error;
   return data;
+}
+
+export interface ProfilePhotoSource {
+  /** Stored path in `profile-photos`, e.g. "user-id/avatar.jpg". */
+  path: string | null | undefined;
+  /**
+   * When the photo was last replaced (`avatar_updated_at`). Part of the signed
+   * URL, so a new upload produces a new URL and no client cache can serve the
+   * previous picture.
+   */
+  version?: string | null | undefined;
+}
+
+/**
+ * Resolves the display URL for a stored profile photo path.
+ *
+ * Profile photos live in the private `profile-photos` bucket and are shown via
+ * signed URLs. Photos uploaded before the bucket switch still exist only in the
+ * public `avatars` bucket; they keep working through the public URL fallback.
+ */
+export async function resolveProfilePhotoUrl(
+  client: SupabaseClient<Database>,
+  avatarPath: string | null | undefined,
+  version?: string | null
+): Promise<string | null> {
+  if (avatarPath === null || avatarPath === undefined || avatarPath.trim() === '') return null;
+  const urls = await resolveProfilePhotoUrls(client, [
+    { path: avatarPath, version: version ?? null },
+  ]);
+  return urls[avatarPath] ?? null;
+}
+
+/** Fixed expiry for the current signing window (see `PROFILE_PHOTO_URL_WINDOW_MS`). */
+function profilePhotoWindowEndsAt(nowMs: number): number {
+  return Math.ceil(nowMs / PROFILE_PHOTO_URL_WINDOW_MS) * PROFILE_PHOTO_URL_WINDOW_MS;
+}
+
+/**
+ * Appends the photo version to a signed URL.
+ *
+ * The signed token only covers the object path, so an extra query parameter is
+ * ignored by Storage but makes the URL unique per upload. Image caches (the
+ * React Native/Expo cache and the CDN) key on the full URL, so a replaced photo
+ * is fetched fresh instead of showing the previous device-cached image.
+ */
+function withPhotoVersion(url: string, version: string | null | undefined): string {
+  if (!version) return url;
+  const separator = url.includes('?') ? '&' : '?';
+  return `${url}${separator}v=${encodeURIComponent(version)}`;
+}
+
+/**
+ * Resolves display URLs for many profile photo paths at once (helper search,
+ * community, marketplace). Unknown or legacy-only paths fall back to the public
+ * `avatars` bucket, exactly like `resolveProfilePhotoUrl`.
+ */
+export async function resolveProfilePhotoUrls(
+  client: SupabaseClient<Database>,
+  photos: readonly ProfilePhotoSource[]
+): Promise<Record<string, string>> {
+  const versions = new Map<string, string | null>();
+  for (const photo of photos) {
+    if (!photo.path || photo.path.trim() === '') continue;
+    const existing = versions.get(photo.path);
+    if (existing === undefined || (existing === null && photo.version)) {
+      versions.set(photo.path, photo.version ?? null);
+    }
+  }
+  const paths = [...versions.keys()];
+  if (paths.length === 0) return {};
+
+  const nowMs = Date.now();
+  const expiresIn = Math.max(Math.ceil((profilePhotoWindowEndsAt(nowMs) - nowMs) / 1000), 60);
+  const signed =
+    paths.length === 1
+      ? await client.storage
+          .from(PROFILE_PHOTO_BUCKET)
+          .createSignedUrl(paths[0]!, expiresIn)
+          .then((result) =>
+            result.error === null
+              ? { data: [{ path: paths[0]!, signedUrl: result.data.signedUrl }], error: null }
+              : { data: [], error: result.error }
+          )
+      : await client.storage.from(PROFILE_PHOTO_BUCKET).createSignedUrls(paths, expiresIn);
+  const urls: Record<string, string> = {};
+  for (const path of paths) {
+    const entry = signed.data?.find((candidate) => candidate.path === path);
+    const base =
+      signed.error === null && entry?.signedUrl
+        ? entry.signedUrl
+        : client.storage.from(LEGACY_PROFILE_PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
+    urls[path] = withPhotoVersion(base, versions.get(path));
+  }
+  return urls;
 }

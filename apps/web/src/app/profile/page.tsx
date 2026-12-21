@@ -8,6 +8,7 @@ import {
   useUpdateOwnLocation,
   useUpdateOwnProfile,
   useUploadOwnAvatar,
+  useProfilePhotoUrl,
   KIEZ_RADIUS_OPTIONS,
   type KiezRadius,
   type NotificationPreferences,
@@ -27,7 +28,13 @@ import { BlockedUsersCard } from '../../components/BlockedUsersCard';
 import { AvailabilityManager } from '../../components/AvailabilityManager';
 import { HelperStatusCard } from '../../components/HelperStatusCard';
 import { openOnboarding } from '../../lib/onboarding';
+import {
+  ImageViewerButton,
+  ImageViewerSlot,
+  useImageViewer,
+} from '../../components/image-viewer-slot';
 import Image from 'next/image';
+import Link from 'next/link';
 import { getCurrentBrowserLocation, type BrowserLocation } from '../../lib/location';
 import { useEffect, useRef, useState } from 'react';
 
@@ -76,9 +83,8 @@ export default function ProfilePage() {
   const [locationSearchPending, setLocationSearchPending] = useState(false);
   const [locationAddressPending, setLocationAddressPending] = useState(false);
   const locationAddressRequest = useRef(0);
-  const avatarUrl = value?.avatar_url
-    ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${value.avatar_url}`
-    : null;
+  const avatarUrl = useProfilePhotoUrl(value?.avatar_url, value?.avatar_updated_at).data ?? null;
+  const imageViewer = useImageViewer();
   useEffect(() => {
     if (value) {
       setDisplayName(value.display_name);
@@ -300,41 +306,70 @@ export default function ProfilePage() {
         ) : value ? (
           <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1.4fr]">
             <section className="card p-7">
-              <div className="flex items-center gap-4">
-                <label className="relative flex h-16 w-16 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-secondary-container text-2xl font-extrabold text-on-secondary-container">
-                  {avatarUrl ? (
-                    <Image
-                      src={avatarUrl}
-                      alt="Profilfoto"
-                      fill
-                      unoptimized
-                      className="object-cover"
+              <div className="flex items-start gap-4">
+                <div className="flex flex-col items-center gap-1">
+                  <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary-container text-2xl font-extrabold text-on-secondary-container">
+                    {avatarUrl ? (
+                      <Image src={avatarUrl} alt="" fill unoptimized className="object-cover" />
+                    ) : (
+                      <span aria-hidden>{value.display_name.slice(0, 1).toUpperCase()}</span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                    <ImageViewerButton
+                      label={`Profilbild von ${value.display_name}`}
+                      onOpen={imageViewer.open}
+                      url={avatarUrl}
                     />
-                  ) : (
-                    value.display_name.slice(0, 1).toUpperCase()
-                  )}
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    className="sr-only"
-                    disabled={uploadAvatar.isPending}
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (!file) return;
-                      void file
-                        .arrayBuffer()
-                        .then((fileData) =>
-                          uploadAvatar.mutate({ fileData, contentType: file.type })
-                        );
-                      event.currentTarget.value = '';
-                    }}
-                  />
-                </label>
-                <div>
+                    <label className="cursor-pointer text-xs font-bold text-primary underline">
+                      {uploadAvatar.isPending
+                        ? 'Profilfoto wird hochgeladen …'
+                        : value.avatar_url
+                          ? 'Foto ändern'
+                          : 'Foto hinzufügen'}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        aria-label="Profilfoto ändern"
+                        className="sr-only"
+                        disabled={uploadAvatar.isPending}
+                        onChange={(event) => {
+                          const input = event.currentTarget;
+                          const file = input.files?.[0];
+                          if (!file) return;
+                          uploadAvatar.reset();
+                          void file
+                            .arrayBuffer()
+                            .then((fileData) =>
+                              uploadAvatar.mutateAsync({ fileData, contentType: file.type })
+                            )
+                            .catch(() => {
+                              // Fehler wird unter dem Foto angezeigt (uploadAvatar.error).
+                            })
+                            .finally(() => {
+                              input.value = '';
+                            });
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+                <div className="min-w-0">
                   <h2 className="text-2xl font-extrabold text-on-surface">{value.display_name}</h2>
                   <p className="text-sm text-secondary">Nachbarschafts-Mitglied</p>
                 </div>
               </div>
+              {uploadAvatar.error ? (
+                <p
+                  role="alert"
+                  className="mt-4 rounded-xl bg-error-container p-3 text-sm text-on-error-container"
+                >
+                  Profilfoto wurde nicht übernommen:{' '}
+                  {uploadAvatar.error instanceof Error
+                    ? uploadAvatar.error.message
+                    : 'Unbekannter Fehler.'}
+                </p>
+              ) : null}
               <div className="mt-8 space-y-4">
                 <div>
                   <label className="font-bold text-on-surface-variant" htmlFor="profile-name">
@@ -657,10 +692,22 @@ export default function ProfilePage() {
                   </p>
                 )}
               </section>
+              <section className="card p-7">
+                <h2 className="text-xl font-extrabold text-on-surface">Konto löschen</h2>
+                <p className="mt-2 text-sm text-on-surface-variant">
+                  Du kannst dein Konto und alle zugehörigen Daten dauerhaft löschen. Die Löschung
+                  forderst du in der Kontoverwaltung an – auch dann, wenn du keinen Zugang mehr zur
+                  App hast.
+                </p>
+                <Link href="/account/delete" className="btn-secondary mt-4 inline-flex">
+                  Löschung anfordern
+                </Link>
+              </section>
             </div>
           </div>
         ) : null}
       </div>
+      <ImageViewerSlot viewer={imageViewer} />
     </main>
   );
 }

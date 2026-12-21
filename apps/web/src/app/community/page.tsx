@@ -11,10 +11,17 @@ import {
   useParticipantsForEvents,
   useParticipantProfilesForEvents,
   useOwnProfile,
+  useProfilePhotoUrls,
   useModerateCommunityEvent,
 } from '@pfotennetz/supabase';
 import Link from 'next/link';
+import Image from 'next/image';
 import { WebHeader } from '../../components/WebHeader';
+import {
+  ImageViewerButton,
+  ImageViewerSlot,
+  useImageViewer,
+} from '../../components/image-viewer-slot';
 import { getCurrentBrowserLocation } from '../../lib/location';
 import { useState } from 'react';
 
@@ -167,6 +174,14 @@ export default function CommunityPage() {
       .map((participant) => participant.event_id)
   );
   const mutationPending = join.isPending || leave.isPending;
+  const imageViewer = useImageViewer();
+  const participantPhotoUrls = useProfilePhotoUrls(
+    Object.values(participantProfiles.data ?? {})
+      .flat()
+      .map((profile) => ({ path: profile.avatar_url }))
+  ).data;
+  const participantPhotoUrl = (avatarPath: string | null): string | null =>
+    (avatarPath !== null ? participantPhotoUrls?.[avatarPath] : null) ?? null;
   const participantCount = (eventId: string) =>
     eventParticipants.data?.filter((participant) => participant.event_id === eventId).length ?? 0;
   return (
@@ -259,11 +274,39 @@ export default function CommunityPage() {
                       {event.max_participants ? ` von ${event.max_participants}` : ''}
                     </p>
                     {participantProfiles.data?.[event.id]?.length ? (
-                      <p className="mt-1 text-xs">
-                        {participantProfiles.data?.[event.id]
-                          ?.map((profile) => profile.display_name ?? 'Teilnehmende Person')
-                          .join(' · ')}
-                      </p>
+                      <ul className="mt-2 flex flex-wrap gap-2">
+                        {participantProfiles.data[event.id]?.map((profile) => {
+                          const photoUrl = participantPhotoUrl(profile.avatar_url);
+                          const name = profile.display_name ?? 'Teilnehmende Person';
+                          return (
+                            <li
+                              key={profile.id ?? name}
+                              className="flex items-center gap-2 rounded-full bg-surface-container-low py-1 pl-1 pr-1"
+                            >
+                              {photoUrl !== null ? (
+                                <Image
+                                  src={photoUrl}
+                                  alt={`Profilbild von ${name}`}
+                                  width={24}
+                                  height={24}
+                                  unoptimized
+                                  className="h-6 w-6 shrink-0 rounded-full object-cover"
+                                />
+                              ) : (
+                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary-container text-[10px] font-extrabold text-on-secondary-container">
+                                  {name.trim().slice(0, 1).toUpperCase() || '🐾'}
+                                </span>
+                              )}
+                              <span>{name}</span>
+                              <ImageViewerButton
+                                label={`Profilbild von ${name}`}
+                                onOpen={imageViewer.open}
+                                url={photoUrl}
+                              />
+                            </li>
+                          );
+                        })}
+                      </ul>
                     ) : null}
                   </div>
                 ) : null}
@@ -300,6 +343,7 @@ export default function CommunityPage() {
           </p>
         ) : null}
       </div>
+      <ImageViewerSlot viewer={imageViewer} />
     </main>
   );
 }

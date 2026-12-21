@@ -17,6 +17,11 @@ import { TASSO_PHONE_NUMBER } from '@pfotennetz/shared';
 import Image from 'next/image';
 import Link from 'next/link';
 import { WebHeader } from '../../components/WebHeader';
+import {
+  ImageViewerButton,
+  ImageViewerSlot,
+  useImageViewer,
+} from '../../components/image-viewer-slot';
 import { petSpeciesEmoji } from '../../lib/pets';
 import { useState, type ChangeEvent } from 'react';
 
@@ -412,6 +417,7 @@ function age(birthDate: string | null): string | null {
 export default function PetsPage() {
   const pets = useOwnPets();
   const [editingPet, setEditingPet] = useState<Pet | null | undefined>(undefined);
+  const imageViewer = useImageViewer();
   return (
     <main id="main-content" tabIndex={-1} className="min-h-screen bg-surface">
       <WebHeader backHref="/" backLabel="Dashboard" />
@@ -462,6 +468,12 @@ export default function PetsPage() {
                   )}
                 </div>
                 <div className="p-6">
+                  <ImageViewerButton
+                    label={`Foto von ${pet.name}`}
+                    onOpen={imageViewer.open}
+                    text="Foto anzeigen"
+                    url={pet.avatar_url}
+                  />
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h2 className="text-2xl font-extrabold text-on-surface">{pet.name}</h2>
@@ -528,6 +540,7 @@ export default function PetsPage() {
           </section>
         )}
       </div>
+      <ImageViewerSlot viewer={imageViewer} />
     </main>
   );
 }

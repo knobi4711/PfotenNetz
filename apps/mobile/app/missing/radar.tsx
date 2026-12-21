@@ -22,9 +22,11 @@ import {
   appFonts,
   usePalette,
 } from '../../components/ui';
+import { ImageViewer, ImageViewerButton, useImageViewer } from '../../components/image-viewer';
 
 export default function MissingRadarScreen() {
   const c = usePalette();
+  const imageViewer = useImageViewer();
   const pets = useOwnPets();
   const reports = useNearbyMissingPets();
   const [locationReady, setLocationReady] = useState(false);
@@ -211,13 +213,20 @@ export default function MissingRadarScreen() {
                     style={styles.photoGallery}
                   >
                     {sighting.photoUrls.map((photoUrl, index) => (
-                      <Image
-                        key={photoUrl}
-                        accessibilityLabel={`Sichtungsfoto ${index + 1} von ${sighting.photoUrls.length}`}
-                        source={{ uri: photoUrl }}
-                        style={styles.sightingPhoto}
-                        resizeMode="cover"
-                      />
+                      <View key={photoUrl} style={styles.sightingPhotoItem}>
+                        <Image
+                          accessible={false}
+                          source={{ uri: photoUrl }}
+                          style={styles.sightingPhoto}
+                          resizeMode="cover"
+                        />
+                        <ImageViewerButton
+                          label={`Sichtungsfoto ${index + 1} von ${sighting.photoUrls.length}`}
+                          onOpen={imageViewer.open}
+                          text="Foto anzeigen"
+                          url={photoUrl}
+                        />
+                      </View>
                     ))}
                   </ScrollView>
                 ) : null}
@@ -231,6 +240,7 @@ export default function MissingRadarScreen() {
       <Pressable accessibilityRole="button" onPress={() => router.replace('/missing')}>
         <Text style={[styles.back, { color: c.primary }]}>← Eigene Suchmeldungen</Text>
       </Pressable>
+      <ImageViewer target={imageViewer.target} onClose={imageViewer.close} />
     </ScrollView>
   );
 }
@@ -255,6 +265,7 @@ const styles = StyleSheet.create({
     fontFamily: appFonts.regular,
   },
   sightingRow: { borderTopWidth: 1, borderTopColor: '#dec0b744', paddingVertical: 12 },
+  sightingPhotoItem: { alignItems: 'flex-start' },
   sightingPhoto: { width: 120, height: 90, borderRadius: 12, marginTop: 8 },
   photoGallery: { marginTop: 4 },
   hint: { fontFamily: appFonts.bold, fontSize: 13, marginTop: 14 },

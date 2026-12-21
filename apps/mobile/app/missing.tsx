@@ -21,9 +21,11 @@ import {
   appFonts,
   usePalette,
 } from '../components/ui';
+import { ImageViewer, ImageViewerButton, useImageViewer } from '../components/image-viewer';
 
 export default function MissingPetsScreen() {
   const c = usePalette();
+  const imageViewer = useImageViewer();
   const pets = useOwnPets();
   const reports = useOwnMissingPets();
   const create = useCreateMissingPet();
@@ -100,7 +102,7 @@ export default function MissingPetsScreen() {
                 >
                   {pet.avatar_url ? (
                     <Image
-                      accessibilityLabel={`Foto von ${pet.name}`}
+                      accessible={false}
                       source={{ uri: pet.avatar_url }}
                       style={styles.petPhoto}
                       resizeMode="cover"
@@ -109,6 +111,12 @@ export default function MissingPetsScreen() {
                     <Text style={styles.petEmoji}>{pet.species === 'cat' ? '🐱' : '🐶'}</Text>
                   )}
                   <Text style={[styles.petName, { color: c.onSurface }]}>{pet.name}</Text>
+                  <ImageViewerButton
+                    label={`Foto von ${pet.name}`}
+                    onOpen={imageViewer.open}
+                    text="Foto anzeigen"
+                    url={pet.avatar_url}
+                  />
                 </Pressable>
               ))}
           </View>
@@ -178,6 +186,7 @@ export default function MissingPetsScreen() {
       <Pressable accessibilityRole="button" onPress={() => router.replace('/(tabs)/home')}>
         <Text style={[styles.back, { color: c.primary }]}>← Zur Übersicht</Text>
       </Pressable>
+      <ImageViewer target={imageViewer.target} onClose={imageViewer.close} />
     </ScrollView>
   );
 }

@@ -12,6 +12,7 @@ import {
   useHelperDetail,
   useMyVouches,
   useOwnProfile,
+  useProfilePhotoUrl,
   useToggleHelperFavorite,
   useUnblockUser,
   useVouchForHelper,
@@ -24,8 +25,14 @@ import {
 } from '@pfotennetz/supabase';
 import { BOOKING_TYPE_LABELS } from '@pfotennetz/shared';
 import { useParams, useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { useState } from 'react';
 import { WebHeader } from '../../../components/WebHeader';
+import {
+  ImageViewerButton,
+  ImageViewerSlot,
+  useImageViewer,
+} from '../../../components/image-viewer-slot';
 
 const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'] as const;
 
@@ -170,6 +177,9 @@ export default function HelperDetailPage() {
   const helperId = Array.isArray(rawId) ? (rawId[0] ?? null) : (rawId ?? null);
   const detailQuery = useHelperDetail(helperId);
   const detail = detailQuery.data ?? null;
+  const helperPhotoUrl =
+    useProfilePhotoUrl(detail?.avatar_url, detail?.avatar_updated_at).data ?? null;
+  const imageViewer = useImageViewer();
   const favorites = useFavoriteHelpers();
   const toggleFavorite = useToggleHelperFavorite();
   const favorited = (favorites.data ?? []).some((entry) => entry.helper_id === detail?.helper_id);
@@ -217,9 +227,20 @@ export default function HelperDetailPage() {
             <section className="card p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-secondary-container text-xl font-extrabold text-on-secondary-container">
-                    {detail.display_name.trim().slice(0, 1).toUpperCase() || '🐾'}
-                  </span>
+                  {helperPhotoUrl !== null ? (
+                    <Image
+                      src={helperPhotoUrl}
+                      alt={`Profilbild von ${detail.display_name}`}
+                      width={56}
+                      height={56}
+                      unoptimized
+                      className="h-14 w-14 shrink-0 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-secondary-container text-xl font-extrabold text-on-secondary-container">
+                      {detail.display_name.trim().slice(0, 1).toUpperCase() || '🐾'}
+                    </span>
+                  )}
                   <div>
                     <h1 className="text-2xl font-extrabold text-on-surface">
                       {detail.display_name}
@@ -227,6 +248,11 @@ export default function HelperDetailPage() {
                     <p className="mt-1 text-sm font-semibold text-on-surface-variant">
                       {verifiedViaLabel(detail.trust_level, detail.verified_via).longLabel}
                     </p>
+                    <ImageViewerButton
+                      label={`Profilbild von ${detail.display_name}`}
+                      onOpen={imageViewer.open}
+                      url={helperPhotoUrl}
+                    />
                   </div>
                 </div>
                 <button
@@ -466,6 +492,7 @@ export default function HelperDetailPage() {
           </>
         )}
       </div>
+      <ImageViewerSlot viewer={imageViewer} />
     </main>
   );
 }

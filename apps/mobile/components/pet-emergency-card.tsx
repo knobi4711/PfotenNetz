@@ -2,6 +2,7 @@ import { Image, Linking, StyleSheet, Text, View } from 'react-native';
 import { PET_SPECIES_LABELS, type PetSpecies } from '@pfotennetz/supabase';
 import { TASSO_PHONE_NUMBER, TASSO_PHONE_URL } from '@pfotennetz/shared';
 import { ActionButton, Card, SectionTitle, appFonts, usePalette } from './ui';
+import { ImageViewer, ImageViewerButton, useImageViewer } from './image-viewer';
 import {
   calculatePetAge,
   formatEmergencyList,
@@ -23,6 +24,7 @@ export function PetEmergencyCard({
 }) {
   const c = usePalette();
   const vetPhone = phoneUrl(card.vetPhone);
+  const imageViewer = useImageViewer();
 
   return (
     <>
@@ -42,11 +44,7 @@ export function PetEmergencyCard({
       <Card>
         <View style={[styles.hero, { backgroundColor: c.primaryFixed }]}>
           {card.avatarUrl ? (
-            <Image
-              accessibilityLabel={`Foto von ${card.name}`}
-              source={{ uri: card.avatarUrl }}
-              style={styles.heroImage}
-            />
+            <Image accessible={false} source={{ uri: card.avatarUrl }} style={styles.heroImage} />
           ) : (
             <Text style={styles.emoji}>{petSpeciesEmoji(card.species)}</Text>
           )}
@@ -54,6 +52,12 @@ export function PetEmergencyCard({
           <Text style={[styles.species, { color: c.onPrimaryFixedVariant }]}>
             {PET_SPECIES_LABELS[card.species as PetSpecies] ?? card.species}
           </Text>
+          <ImageViewerButton
+            label={`Foto von ${card.name}`}
+            onOpen={imageViewer.open}
+            text="Foto anzeigen"
+            url={card.avatarUrl}
+          />
         </View>
         <SectionTitle>Steckbrief</SectionTitle>
         <View style={styles.grid}>
@@ -94,6 +98,7 @@ export function PetEmergencyCard({
           onPress={() => void Linking.openURL(TASSO_PHONE_URL)}
         />
       ) : null}
+      <ImageViewer target={imageViewer.target} onClose={imageViewer.close} />
     </>
   );
 }

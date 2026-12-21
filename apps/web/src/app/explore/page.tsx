@@ -13,6 +13,7 @@ import {
   useHelperSearchOrigin,
   useNearbyHelpers,
   useOwnPets,
+  useProfilePhotoUrls,
   useToggleHelperFavorite,
   verifiedViaLabel,
   type UserReportReason,
@@ -22,10 +23,16 @@ import {
 } from '@pfotennetz/supabase';
 import { BOOKING_TYPE_LABELS, MAX_HELPER_DISTANCE_KM, petHomeLabel } from '@pfotennetz/shared';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { useState } from 'react';
 import { useEffect, useRef } from 'react';
 import { WebHeader } from '../../components/WebHeader';
 import { BlockUserButton } from '../../components/BlockUserButton';
+import {
+  ImageViewerButton,
+  ImageViewerSlot,
+  useImageViewer,
+} from '../../components/image-viewer-slot';
 import { MAP_TILE_ATTRIBUTION, MAP_TILE_URL } from '../../lib/map-tiles';
 
 const SPECIES = [
@@ -220,19 +227,35 @@ function FavoriteHelperCard({
   pending,
   onToggle,
   onRequest,
+  photoUrl,
+  onOpenPhoto,
 }: {
   helper: FavoriteHelper;
   pending: boolean;
   onToggle: () => void;
   onRequest: () => void;
+  /** Signed profile photo URL, if the helper has one. */
+  photoUrl: string | null;
+  onOpenPhoto: (url: string, label: string) => void;
 }) {
   return (
     <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary-container text-base font-extrabold text-on-secondary-container">
-            {helper.display_name.trim().slice(0, 1).toUpperCase() || '🐾'}
-          </span>
+          {photoUrl !== null ? (
+            <Image
+              src={photoUrl}
+              alt={`Profilbild von ${helper.display_name}`}
+              width={44}
+              height={44}
+              unoptimized
+              className="h-11 w-11 shrink-0 rounded-full object-cover"
+            />
+          ) : (
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary-container text-base font-extrabold text-on-secondary-container">
+              {helper.display_name.trim().slice(0, 1).toUpperCase() || '🐾'}
+            </span>
+          )}
           <span className="min-w-0">
             <span className="block truncate font-extrabold text-on-surface">
               {helper.display_name}
@@ -241,6 +264,11 @@ function FavoriteHelperCard({
               {verifiedViaLabel(helper.trust_level, helper.verified_via).longLabel} ·{' '}
               {formatFavoriteDistance(helper.distance_km)}
             </span>
+            <ImageViewerButton
+              label={`Profilbild von ${helper.display_name}`}
+              onOpen={onOpenPhoto}
+              url={photoUrl}
+            />
           </span>
         </div>
         <FavoriteStarButton
@@ -265,6 +293,8 @@ function HelperCard({
   onToggleFavorite,
   onSelect,
   onOpenProfile,
+  photoUrl,
+  onOpenPhoto,
 }: {
   helper: NearbyHelper;
   selected: boolean;
@@ -273,6 +303,9 @@ function HelperCard({
   onToggleFavorite: () => void;
   onSelect: () => void;
   onOpenProfile: () => void;
+  /** Signed profile photo URL, if the helper has one. */
+  photoUrl: string | null;
+  onOpenPhoto: (url: string, label: string) => void;
 }) {
   return (
     <div
@@ -290,14 +323,30 @@ function HelperCard({
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary-container text-lg font-extrabold text-on-secondary-container">
-              {helper.display_name.trim().slice(0, 1).toUpperCase() || '🐾'}
-            </span>
+            {photoUrl !== null ? (
+              <Image
+                src={photoUrl}
+                alt={`Profilbild von ${helper.display_name}`}
+                width={48}
+                height={48}
+                unoptimized
+                className="h-12 w-12 shrink-0 rounded-full object-cover"
+              />
+            ) : (
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary-container text-lg font-extrabold text-on-secondary-container">
+                {helper.display_name.trim().slice(0, 1).toUpperCase() || '🐾'}
+              </span>
+            )}
             <span>
               <span className="block font-extrabold text-on-surface">{helper.display_name}</span>
               <span className="text-sm text-on-surface-variant">
                 {verifiedViaLabel(helper.trust_level, helper.verified_via).longLabel}
               </span>
+              <ImageViewerButton
+                label={`Profilbild von ${helper.display_name}`}
+                onOpen={onOpenPhoto}
+                url={photoUrl}
+              />
             </span>
           </div>
           <span className="text-sm font-bold text-primary">
@@ -373,6 +422,13 @@ export default function ExplorePage() {
   const favorites = favoritesQuery.data ?? [];
   const toggleFavorite = useToggleHelperFavorite();
   const favoriteIds = new Set(favorites.map((favorite) => favorite.helper_id));
+  const imageViewer = useImageViewer();
+  const helperPhotoUrls = useProfilePhotoUrls([
+    ...helpers.map((helper) => ({ path: helper.avatar_url })),
+    ...favorites.map((favorite) => ({ path: favorite.avatar_url })),
+  ]).data;
+  const helperPhotoUrl = (avatarPath: string | null): string | null =>
+    (avatarPath !== null ? helperPhotoUrls?.[avatarPath] : null) ?? null;
   const isFavoritePending = (helperId: string) =>
     favoritesQuery.isFetching ||
     (toggleFavorite.isPending && toggleFavorite.variables?.helperId === helperId);
@@ -430,6 +486,8 @@ export default function ExplorePage() {
                   key={favorite.helper_id}
                   helper={favorite}
                   pending={isFavoritePending(favorite.helper_id)}
+                  photoUrl={helperPhotoUrl(favorite.avatar_url)}
+                  onOpenPhoto={imageViewer.open}
                   onToggle={() => {
                     toggleHelperFavorite(favorite.helper_id);
                   }}
@@ -600,6 +658,8 @@ export default function ExplorePage() {
                         selected={helper.helper_id === selectedId}
                         favorited={favoriteIds.has(helper.helper_id)}
                         favoritePending={isFavoritePending(helper.helper_id)}
+                        photoUrl={helperPhotoUrl(helper.avatar_url)}
+                        onOpenPhoto={imageViewer.open}
                         onToggleFavorite={() => {
                           toggleHelperFavorite(helper.helper_id);
                         }}
@@ -757,6 +817,7 @@ export default function ExplorePage() {
           </section>
         )}
       </div>
+      <ImageViewerSlot viewer={imageViewer} />
     </main>
   );
 }

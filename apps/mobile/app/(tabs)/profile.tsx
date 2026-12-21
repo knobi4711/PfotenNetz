@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Image, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { StyleSheet } from 'react-native';
+import { ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -11,7 +11,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   KIEZ_RADIUS_OPTIONS,
   blockUserErrorMessage,
-  getSupabaseClient,
   deletePasskey,
   listPasskeys,
   signOut,
@@ -27,6 +26,7 @@ import {
   useTimebankTransactions,
   useUpdateOwnProfile,
   useUploadOwnAvatar,
+  useProfilePhotoUrl,
   type NotificationPreferences,
   type KiezRadius,
   type TimebankTransaction,
@@ -45,6 +45,7 @@ import { AvailabilityManager } from '../../components/helper-availability';
 import { HelperStatusCard } from '../../components/helper-status';
 import { LegalReacceptanceCard } from '../../components/legal-reacceptance-card';
 import { PetHomeCard } from '../../components/helper-location';
+import { ImageViewer, ImageViewerButton, useImageViewer } from '../../components/image-viewer';
 import { openOnboarding } from '../../lib/onboarding';
 import { useTheme, type ThemeMode } from '../../providers/theme';
 import {
@@ -270,12 +271,20 @@ export default function ProfileScreen() {
   const [fingerprintEnrolled, setFingerprintEnrolled] = useState(false);
   const [fingerprintPending, setFingerprintPending] = useState(false);
   const [fingerprintError, setFingerprintError] = useState<string | null>(null);
-  const avatarUrl = profile?.avatar_url
-    ? getSupabaseClient().storage.from('avatars').getPublicUrl(profile.avatar_url).data.publicUrl
-    : null;
+  const avatarUrl =
+    useProfilePhotoUrl(profile?.avatar_url, profile?.avatar_updated_at).data ?? null;
+  const imageViewer = useImageViewer();
+  const openImage = imageViewer.open;
+  const uploadAvatarError = uploadAvatar.error;
   const selectAvatar = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return;
+    if (!permission.granted) {
+      Alert.alert(
+        'Kein Zugriff auf Fotos',
+        'Bitte erlaube PfotenNetz den Zugriff auf deine Fotos in den Einstellungen, um ein Profilfoto auszuwählen.'
+      );
+      return;
+    }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsEditing: true,
@@ -284,10 +293,15 @@ export default function ProfileScreen() {
     });
     const asset = result.canceled ? undefined : result.assets[0];
     if (!asset) return;
-    uploadAvatar.mutate({
-      fileData: await new File(asset.uri).arrayBuffer(),
-      contentType: asset.mimeType ?? 'image/jpeg',
-    });
+    try {
+      const fileData = await new File(asset.uri).arrayBuffer();
+      await uploadAvatar.mutateAsync({
+        fileData,
+        contentType: asset.mimeType ?? 'image/jpeg',
+      });
+    } catch {
+      // Fehler wird unter dem Profilfoto angezeigt (uploadAvatar.error).
+    }
   };
 
   const loadPasskeys = () => {
@@ -700,8 +714,9 @@ export default function ProfileScreen() {
             <>
               <View style={styles.profileHero}>
                 <Pressable
-                  accessibilityRole="button"
+                  accessibilityHint="Doppeltippen, um ein neues Profilfoto auszuwählen"
                   accessibilityLabel="Profilfoto ändern"
+                  accessibilityRole="button"
                   onPress={() => void selectAvatar()}
                   style={[
                     styles.profileAvatar,
@@ -719,7 +734,45 @@ export default function ProfileScreen() {
                       {profile.display_name.slice(0, 1).toUpperCase() || '🐾'}
                     </Text>
                   )}
+                  {uploadAvatar.isPending ? (
+                    <View style={styles.profileAvatarOverlay}>
+                      <ActivityIndicator color={c.onPrimary} />
+                    </View>
+                  ) : null}
                 </Pressable>
+                <View style={styles.profilePhotoActions}>
+                  <ImageViewerButton
+                    label={`Profilbild von ${profile.display_name}`}
+                    onOpen={openImage}
+                    style={styles.profilePhotoAction}
+                    url={avatarUrl}
+                  />
+                  <Pressable
+                    accessibilityLabel="Profilfoto ändern"
+                    accessibilityRole="button"
+                    disabled={uploadAvatar.isPending}
+                    hitSlop={8}
+                    onPress={() => void selectAvatar()}
+                    style={styles.profilePhotoAction}
+                  >
+                    <MaterialCommunityIcons color={c.primary} name="image-edit-outline" size={16} />
+                    <Text style={[styles.profilePhotoActionText, { color: c.primary }]}>
+                      {uploadAvatar.isPending
+                        ? 'Profilfoto wird hochgeladen …'
+                        : profile.avatar_url
+                          ? 'Foto ändern'
+                          : 'Foto hinzufügen'}
+                    </Text>
+                  </Pressable>
+                </View>
+                {uploadAvatarError ? (
+                  <Text style={[styles.profileAvatarError, { color: c.error }]}>
+                    Profilfoto wurde nicht übernommen:{' '}
+                    {uploadAvatarError instanceof Error
+                      ? uploadAvatarError.message
+                      : 'Unbekannter Fehler.'}
+                  </Text>
+                ) : null}
                 <View style={styles.profileHeroMain}>
                   <Text style={[styles.profileName, { color: c.onSurface }]}>
                     {profile.display_name}
@@ -1088,6 +1141,7 @@ export default function ProfileScreen() {
           onPress={handleSignOut}
         />
       </ScrollView>
+      <ImageViewer target={imageViewer.target} onClose={imageViewer.close} />
     </SafeAreaView>
   );
 }
@@ -1105,6 +1159,32 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   profileAvatarImage: { width: '100%', height: '100%', borderRadius: 34 },
+  profileAvatarOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.45)',
+  },
+  profileAvatarError: {
+    fontFamily: appFonts.bold,
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 10,
+    marginBottom: 8,
+  },
+  profilePhotoActions: { alignItems: 'center', gap: 6, marginTop: -8, marginBottom: 10 },
+  profilePhotoAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'center',
+  },
+  profilePhotoActionText: { fontFamily: appFonts.bold, fontSize: 12, lineHeight: 16 },
   profileAvatarText: { fontFamily: appFonts.extrabold, fontSize: 28 },
   profileHeroMain: { flex: 1 },
   profileName: { fontFamily: appFonts.extrabold, fontSize: 20, lineHeight: 28 },

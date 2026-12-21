@@ -166,11 +166,19 @@ async function main() {
   // Ein Edit committet alle Änderungen, die in ihm stecken – auch offene Drafts
   // fremder Tracks, die in der Play Console angelegt wurden. Genau so landete
   // 0.5.1 versehentlich in der Einreichung "Geschlossener Test – Ceta".
+  //
+  // Ein Track ohne Releases (`releases: []`) ist leer, nicht "draft": `.some`
+  // liefert dort `false`. Als echter Draft gilt ein Release, das den Status
+  // `draft` hat UND mindestens eine Versionsnummer enthält – leere Platzhalter
+  // Releases, die die Console je nach Konto anlegt, blockieren sonst den Commit.
   const trackList = await request(`${editRoot}/tracks`, { headers: authorization });
+  const isDraftRelease = (candidateRelease) =>
+    candidateRelease?.status === 'draft' &&
+    Array.isArray(candidateRelease.versionCodes) &&
+    candidateRelease.versionCodes.length > 0;
   const strayDrafts = (trackList.tracks ?? []).filter(
     (candidate) =>
-      candidate.track !== track &&
-      (candidate.releases ?? []).some((candidateRelease) => candidateRelease.status === 'draft')
+      candidate.track !== track && (candidate.releases ?? []).some(isDraftRelease)
   );
   if (strayDrafts.length > 0 && process.env.GOOGLE_PLAY_ALLOW_STRAY_DRAFTS !== '1') {
     throw new Error(

@@ -1713,6 +1713,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null;
+          avatar_updated_at: string | null;
           created_at: string;
           display_name: string;
           display_name_changed_at: string | null;
@@ -1739,6 +1740,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           avatar_url?: string | null;
+          avatar_updated_at?: string | null;
           created_at?: string;
           display_name: string;
           display_name_changed_at?: string | null;
@@ -1764,6 +1766,7 @@ export type Database = {
         };
         Update: {
           avatar_url?: string | null;
+          avatar_updated_at?: string | null;
           created_at?: string;
           display_name?: string;
           display_name_changed_at?: string | null;
@@ -2248,19 +2251,6 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
-      };
-      zz_probe_tbl9: {
-        Row: {
-          x: number | null;
-        };
-        ComputedFields: never;
-        Insert: {
-          x?: number | null;
-        };
-        Update: {
-          x?: number | null;
-        };
-        Relationships: [];
       };
     };
     Views: {
@@ -2876,6 +2866,7 @@ export type Database = {
         Returns: {
           available_days: number[];
           avatar_url: string;
+          avatar_updated_at: string;
           display_name: string;
           distance_km: number;
           helper_id: string;
@@ -4617,43 +4608,6 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
-      };
-      zz_c2: {
-        Args: Record<PropertyKey, never>;
-        Returns: {
-          change_count: number;
-          last_changed_at: string;
-          next_allowed_at: string;
-        }[];
-      };
-      zz_probe9: { Args: Record<PropertyKey, never>; Returns: number };
-      zz_respond: { Args: { x: string; y: string }; Returns: undefined };
-      zz_ret: {
-        Args: Record<PropertyKey, never>;
-        Returns: {
-          a: number;
-        }[];
-      };
-      zz_ret2: {
-        Args: Record<PropertyKey, never>;
-        Returns: {
-          a: number;
-        }[];
-      };
-      zz_ret3: {
-        Args: Record<PropertyKey, never>;
-        Returns: {
-          a: number;
-        }[];
-      };
-      zz_t3: { Args: Record<PropertyKey, never>; Returns: undefined };
-      zz_v: {
-        Args: Record<PropertyKey, never>;
-        Returns: {
-          change_count: number;
-          last_changed_at: string;
-          next_allowed_at: string;
-        }[];
       };
     };
     Enums: {

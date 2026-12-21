@@ -69,7 +69,8 @@ export async function deleteOwnStorageObjects(
   client: SupabaseClient<Database>,
   userId: string
 ): Promise<void> {
-  // Owner-id prefixed buckets.
+  // Owner-id prefixed buckets (legacy avatar path included).
+  await removePrefix(client, 'profile-photos', userId);
   await removePrefix(client, 'avatars', userId);
   await removePrefix(client, 'verification-docs', userId);
   await removePrefix(client, 'pet-photos', userId);

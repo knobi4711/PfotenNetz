@@ -11,11 +11,18 @@ import {
   useOwnMarketplaceInquiries,
   useRespondToMarketplaceInquiry,
   useSetMarketplaceListingStatus,
+  useProfilePhotoUrls,
   type MarketplaceListingKind,
   type MarketplaceListingWithOwner,
 } from '@pfotennetz/supabase';
 import { useState } from 'react';
+import Image from 'next/image';
 import { WebHeader } from '../../components/WebHeader';
+import {
+  ImageViewerButton,
+  ImageViewerSlot,
+  useImageViewer,
+} from '../../components/image-viewer-slot';
 
 const KINDS = Object.entries(MARKETPLACE_KIND_LABELS) as [MarketplaceListingKind, string][];
 
@@ -172,9 +179,14 @@ function CreateListingForm({ onCreated }: { onCreated: () => void }) {
 function ListingCard({
   listing,
   currentUserId,
+  ownerPhotoUrl,
+  onOpenPhoto,
 }: {
   listing: MarketplaceListingWithOwner;
   currentUserId: string | undefined;
+  /** Signed profile photo URL of the owner, if available. */
+  ownerPhotoUrl: string | null;
+  onOpenPhoto: (url: string, label: string) => void;
 }) {
   const inquiry = useCreateMarketplaceInquiry();
   const status = useSetMarketplaceListingStatus();
@@ -218,10 +230,27 @@ function ListingCard({
           Gesucht zum Tausch: {listing.exchange_for}
         </p>
       ) : null}
-      <p className="mt-5 text-xs text-on-surface-variant">
-        Angeboten von {listing.owner?.display_name ?? 'Mitglied'} ·{' '}
-        {new Date(listing.created_at).toLocaleDateString('de-DE')}
-      </p>
+      <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-on-surface-variant">
+        {ownerPhotoUrl !== null ? (
+          <Image
+            src={ownerPhotoUrl}
+            alt={`Profilbild von ${listing.owner?.display_name ?? 'Mitglied'}`}
+            width={24}
+            height={24}
+            unoptimized
+            className="h-6 w-6 shrink-0 rounded-full object-cover"
+          />
+        ) : null}
+        <span>
+          Angeboten von {listing.owner?.display_name ?? 'Mitglied'} ·{' '}
+          {new Date(listing.created_at).toLocaleDateString('de-DE')}
+        </span>
+        <ImageViewerButton
+          label={`Profilbild von ${listing.owner?.display_name ?? 'Mitglied'}`}
+          onOpen={onOpenPhoto}
+          url={ownerPhotoUrl}
+        />
+      </div>
       {isOwn ? (
         <div className="mt-5 flex gap-2">
           <button
@@ -439,6 +468,12 @@ export default function MarketplacePage() {
     ...(category ? { category } : {}),
     ...(search ? { search } : {}),
   });
+  const imageViewer = useImageViewer();
+  const ownerPhotoUrls = useProfilePhotoUrls(
+    (listings.data ?? []).map((listing) => ({ path: listing.owner?.avatar_url }))
+  ).data;
+  const ownerPhotoUrl = (avatarPath: string | null | undefined): string | null =>
+    (avatarPath ? ownerPhotoUrls?.[avatarPath] : null) ?? null;
   return (
     <main id="main-content" tabIndex={-1} className="min-h-screen bg-surface">
       <WebHeader backHref="/" backLabel="Dashboard" />
@@ -512,7 +547,13 @@ export default function MarketplacePage() {
         ) : listings.data?.length ? (
           <div className="mt-6 grid gap-5 md:grid-cols-2">
             {listings.data.map((listing) => (
-              <ListingCard key={listing.id} listing={listing} currentUserId={user.data?.id} />
+              <ListingCard
+                key={listing.id}
+                listing={listing}
+                currentUserId={user.data?.id}
+                ownerPhotoUrl={ownerPhotoUrl(listing.owner?.avatar_url)}
+                onOpenPhoto={imageViewer.open}
+              />
             ))}
           </div>
         ) : (
@@ -525,6 +566,7 @@ export default function MarketplacePage() {
           </section>
         )}
       </div>
+      <ImageViewerSlot viewer={imageViewer} />
     </main>
   );
 }

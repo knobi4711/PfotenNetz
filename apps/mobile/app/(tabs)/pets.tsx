@@ -31,6 +31,7 @@ import {
   appFonts,
   usePalette,
 } from '../../components/ui';
+import { ImageViewer, ImageViewerButton, useImageViewer } from '../../components/image-viewer';
 
 function calculateAge(birthDate: string | null): number | null {
   if (birthDate === null) return null;
@@ -45,7 +46,15 @@ function calculateAge(birthDate: string | null): number | null {
   return age >= 0 ? age : null;
 }
 
-function PetCard({ pet, onEdit }: { pet: Pet; onEdit: (pet: Pet) => void }) {
+function PetCard({
+  pet,
+  onEdit,
+  onOpenPhoto,
+}: {
+  pet: Pet;
+  onEdit: (pet: Pet) => void;
+  onOpenPhoto: (url: string, label: string) => void;
+}) {
   const c = usePalette();
   const speciesLabel =
     (PET_SPECIES_OPTIONS as readonly string[]).includes(pet.species) &&
@@ -56,8 +65,9 @@ function PetCard({ pet, onEdit }: { pet: Pet; onEdit: (pet: Pet) => void }) {
   return (
     <Card>
       <Pressable
-        accessibilityRole="button"
+        accessibilityHint="Doppeltippen, um das Tier zu bearbeiten"
         accessibilityLabel={`${pet.name} bearbeiten`}
+        accessibilityRole="button"
         onPress={() => onEdit(pet)}
         style={styles.petHeader}
       >
@@ -78,6 +88,14 @@ function PetCard({ pet, onEdit }: { pet: Pet; onEdit: (pet: Pet) => void }) {
             {speciesLabel}
             {pet.is_deceased ? ' · verstorben' : pet.is_active ? '' : ' · pausiert'}
           </Text>
+          {pet.avatar_url !== null ? (
+            <ImageViewerButton
+              label={`Foto von ${pet.name}`}
+              onOpen={onOpenPhoto}
+              text="Foto anzeigen"
+              url={pet.avatar_url}
+            />
+          ) : null}
         </View>
       </Pressable>
       {pet.breed !== null ? <InfoRow label="Rasse" value={pet.breed} /> : null}
@@ -111,6 +129,7 @@ export default function PetsScreen() {
   const uploadPhoto = useUploadPetPhoto();
   const setActive = useSetPetActive();
   const setDeceased = useSetPetDeceased();
+  const imageViewer = useImageViewer();
 
   const [showForm, setShowForm] = useState(false);
   const [editingPet, setEditingPet] = useState<Pet | null>(null);
@@ -304,7 +323,14 @@ export default function PetsScreen() {
                 </EmptyText>
               </Card>
             ) : (
-              pets.map((pet) => <PetCard key={pet.id} pet={pet} onEdit={openEditForm} />)
+              pets.map((pet) => (
+                <PetCard
+                  key={pet.id}
+                  pet={pet}
+                  onEdit={openEditForm}
+                  onOpenPhoto={imageViewer.open}
+                />
+              ))
             )}
 
             {showForm ? (
@@ -317,7 +343,7 @@ export default function PetsScreen() {
                     <View style={[styles.detailPhoto, { backgroundColor: c.primaryFixed }]}>
                       {editingPet.avatar_url !== null ? (
                         <Image
-                          accessibilityLabel={`Foto von ${editingPet.name}`}
+                          accessible={false}
                           source={{ uri: editingPet.avatar_url }}
                           style={styles.detailPhotoImage}
                         />
@@ -327,6 +353,15 @@ export default function PetsScreen() {
                         </Text>
                       )}
                     </View>
+                    {editingPet.avatar_url !== null ? (
+                      <ImageViewerButton
+                        label={`Foto von ${editingPet.name}`}
+                        onOpen={imageViewer.open}
+                        style={styles.detailPhotoButton}
+                        text="Foto anzeigen"
+                        url={editingPet.avatar_url}
+                      />
+                    ) : null}
                     <ActionButton
                       title="Bild auswählen"
                       variant="secondary"
@@ -776,6 +811,7 @@ export default function PetsScreen() {
           </>
         )}
       </ScrollView>
+      <ImageViewer target={imageViewer.target} onClose={imageViewer.close} />
     </SafeAreaView>
   );
 }
@@ -825,6 +861,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   detailPhotoImage: { width: '100%', height: '100%' },
+  detailPhotoButton: { alignSelf: 'center', marginBottom: 10 },
   detailPhotoEmoji: { fontSize: 58 },
   petHeaderMain: { flex: 1 },
   petName: { fontFamily: appFonts.extrabold, fontSize: 18, lineHeight: 24 },

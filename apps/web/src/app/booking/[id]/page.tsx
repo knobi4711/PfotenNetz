@@ -34,6 +34,11 @@ import { useParams, useRouter } from 'next/navigation';
 import { WebHeader } from '../../../components/WebHeader';
 import { IdentityCheckCard } from '../../../components/IdentityCheckCard';
 import { WebTrackingRecorder } from '../../../components/WebTrackingRecorder';
+import {
+  ImageViewerButton,
+  ImageViewerSlot,
+  useImageViewer,
+} from '../../../components/image-viewer-slot';
 import { formatEmergencyList } from '../../../lib/pet-emergency';
 
 const STATUS: Record<string, string> = {
@@ -184,6 +189,7 @@ export default function BookingDetailPage() {
   const rateHelper = useRateHelper();
   const rateSeeker = useRateSeeker();
   const [ratingDone, setRatingDone] = useState(false);
+  const imageViewer = useImageViewer();
   const value = booking.data;
   const bookingGroup = useBookingGroup(value?.booking_group_id);
   const groupedBookings = bookingGroup.data ?? (value ? [value] : []);
@@ -285,11 +291,17 @@ export default function BookingDetailPage() {
                           /* Signed pet-photo URL from the private bucket. */
                           <img
                             src={pet.avatar_url}
-                            alt={pet.name}
+                            alt={`Foto von ${pet.name}`}
                             className="h-32 w-32 rounded-2xl object-cover"
                           />
                         ) : null}
                         <p className="mt-2 text-sm font-bold text-on-surface">{pet.name}</p>
+                        <ImageViewerButton
+                          label={`Foto von ${pet.name}`}
+                          onOpen={imageViewer.open}
+                          text="Foto anzeigen"
+                          url={pet.avatar_url}
+                        />
                       </li>
                     ))}
                   </ul>
@@ -645,6 +657,7 @@ export default function BookingDetailPage() {
           </>
         ) : null}
       </div>
+      <ImageViewerSlot viewer={imageViewer} />
     </main>
   );
 }
